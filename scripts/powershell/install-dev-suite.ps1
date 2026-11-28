@@ -16,7 +16,7 @@
 
 .PARAMETER Models
     Optional array of "agentname=model" assignments for SDA agents.
-    Example: @('sda-coder=Claude Opus 4 (Copilot)', 'sda-dev=Claude Opus 4 (Copilot)')
+    Example: @('sda-design=Claude Opus 4 (Copilot)', 'sda-refactor=Claude Opus 4 (Copilot)')
     Ignored when Action is 'uninstall'.
 
 .PARAMETER Exclude

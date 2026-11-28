@@ -12,7 +12,7 @@
 
 .PARAMETER Models
     Array of "agentname=model" assignments.
-    Example: @('sda-coder=Claude Opus 4 (Copilot)', 'commit=Claude Haiku 4.5')
+    Example: @('sda-design=Claude Opus 4 (Copilot)', 'commit=Claude Haiku 4.5')
 #>
 
 param(

@@ -9,7 +9,7 @@ cd <repo-root>/scripts/powershell
 .\install-dev-suite.ps1              # full dev suite → ~/.copilot
 .\install-dev-suite.ps1 -Mode full   # same as default (mode reserved for future filtering)
 .\install-dev-suite.ps1 -TargetBase ".\.copilot"  # → workspace folder
-.\install-dev-suite.ps1 -Models @('sda-dev=Claude Opus 4 (Copilot)')  # with model overrides
+.\install-dev-suite.ps1 -Models @('sda-design=Claude Opus 4 (Copilot)')  # with model overrides
 .\install-dev-suite.ps1 -Models @('commit=Claude Haiku 4.5')  # override commit agent model
 .\install-dev-suite.ps1 -Exclude commit  # skip commit agent + its prompts
 .\install-dev-suite.ps1 -Action uninstall  # remove all dev suite files
@@ -37,14 +37,13 @@ cd <repo-root>/scripts/powershell
 .\install-dev-suite.ps1 -Mode full
 
 # Install with custom models for SDA agents
-.\install-dev-suite.ps1 -Models @('sda-dev=Claude Opus 4 (Copilot)', 'sda-coder=Claude Opus 4 (Copilot)')
+.\install-dev-suite.ps1 -Models @('sda-design=Claude Opus 4 (Copilot)', 'sda-refactor=Claude Opus 4 (Copilot)')
 
 # Override model for all SDA agents at once
 .\install-dev-suite.ps1 -Models @(
     'sda-design=Claude Opus 4.6', 
-    'sda-coder=Claude Haiku 4.5', 
-    'sda-test-writer=Claude Haiku 4.5', 
-    'sda-dev=Claude Sonnet 5'
+    'sda-refactor=Claude Haiku 4.5', 
+    'sda-docs-check=Claude Haiku 4.5'
 )
 
 # Override model for commit agent
@@ -54,7 +53,7 @@ cd <repo-root>/scripts/powershell
 .\install-dev-suite.ps1 -Exclude commit
 
 # Combine mode + models
-.\install-dev-suite.ps1 -Mode full -Models @('sda-dev=Claude Opus 4 (Copilot)')
+.\install-dev-suite.ps1 -Mode full -Models @('sda-design=Claude Opus 4 (Copilot)')
 
 # Install to a workspace-level folder
 .\install-dev-suite.ps1 -TargetBase ".\.copilot"
@@ -78,13 +77,13 @@ cd <repo-root>/scripts/powershell
 .\install-tool.ps1 -Name "sda"
 
 # Install a tool with only specific agents
-.\install-tool.ps1 -Name "sda" -AgentFilter @('sda-ba','sda-dev')
+.\install-tool.ps1 -Name "sda" -AgentFilter @('sda-ba','sda-design')
 
 # Install a tool, excluding specific agents
 .\install-tool.ps1 -Name "sda" -AgentExclude @('sda-qa')
 
 # Install a tool with model overrides (passed to the custom install script)
-.\install-tool.ps1 -Name "sda" -ScriptArgs 'sda-dev=Claude Opus 4 (Copilot)'
+.\install-tool.ps1 -Name "sda" -ScriptArgs 'sda-design=Claude Opus 4 (Copilot)'
 ```
 
 ## Pulling changes back

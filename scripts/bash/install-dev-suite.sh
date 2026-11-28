@@ -3,7 +3,7 @@
 #
 # Usage: install-dev-suite.sh [-t <target-base>] [-m "agent=model" ...] [-x <component> ...] [install|uninstall] [full|short]
 #   -t         Path to .copilot folder (default: $HOME/.copilot)
-#   -m         Model assignment for SDA agents (repeatable). E.g. -m "sda-dev=Claude Opus 4"
+#   -m         Model assignment for SDA agents (repeatable). E.g. -m "sda-design=Claude Opus 4"
 #   -x         Dev-suite component to skip (repeatable, comma-separated). Supported: commit
 #              (skips the commit agent and its prompts); ignored on uninstall
 #   install    Install the dev suite (default)

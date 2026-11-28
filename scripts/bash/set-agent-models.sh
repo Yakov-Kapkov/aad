@@ -7,7 +7,7 @@
 # Usage: set-agent-models.sh <target-base> [agent=model ...]
 #   $1           Path to .copilot folder containing agents/
 #   agent=model  One or more "agentname=model" assignments
-#                Example: set-agent-models.sh ~/.copilot "commit=Claude Haiku 4.5" "sda-dev=Claude Opus 4"
+#                Example: set-agent-models.sh ~/.copilot "commit=Claude Haiku 4.5" "sda-design=Claude Opus 4"
 
 set -euo pipefail
 

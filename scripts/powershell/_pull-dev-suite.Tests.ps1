@@ -72,7 +72,7 @@ function New-Fixture {
     $Base = Join-Path $Root 'copilot'
 
     # Repo-side artifacts (canonical locations produced by the installer)
-    Write-Text (Join-Path $Repo 'tools\sda\agents\sda-dev.agent.md')     "---`nname: sda-dev`nmodel: Claude Sonnet 5`n---`nBODY-A`n"
+    Write-Text (Join-Path $Repo 'tools\sda\agents\sda-design.agent.md')   "---`nname: sda-design`nmodel: Claude Sonnet 5`n---`nBODY-A`n"
     Write-Text (Join-Path $Repo 'tools\sda\agents\sda-old.agent.md')     "---`nname: sda-old`n---`nnot installed`n"
     Write-Text (Join-Path $Repo 'tools\sda\agents\sda-body.agent.md')    "---`nname: sda-body`nmodel: Claude Sonnet 5`n---`nbody line`nmodel: alpha`n"
     Write-Text (Join-Path $Repo 'tools\sda\prompts\sda.setup.prompt.md') 'setup v1'
@@ -86,7 +86,7 @@ function New-Fixture {
     Write-Text (Join-Path $Repo 'tools\sda\skills\sda-setup\SKILL.md')   'setup skill v1'
 
     # Installed-side artifacts (what a .copilot folder holds)
-    Write-Text (Join-Path $Base 'agents\sda-dev.agent.md')      "---`nname: sda-dev`nmodel: Claude Sonnet 5`n---`nBODY-B`n"
+    Write-Text (Join-Path $Base 'agents\sda-design.agent.md')   "---`nname: sda-design`nmodel: Claude Sonnet 5`n---`nBODY-B`n"
     Write-Text (Join-Path $Base 'agents\sda-new.agent.md')      "---`nname: sda-new`n---`nnew agent`n"
     Write-Text (Join-Path $Base 'agents\sda-body.agent.md')     "---`nname: sda-body`nmodel: Claude Sonnet 5`n---`nbody line`nmodel: beta`n"
     Write-Text (Join-Path $Base 'agents\ts-tutor.agent.md')     "---`nname: ts-tutor`n---`nnot dev suite`n"
@@ -118,7 +118,7 @@ Write-Host "`n== Default pull ==" -ForegroundColor Cyan
 $F = New-Fixture (Join-Path $Work 'default')
 Invoke-Pull $F
 
-Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-dev.agent.md')     'BODY-B' 'updated agent pulled'
+Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-design.agent.md')   'BODY-B' 'updated agent pulled'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-new.agent.md')     'new agent' 'new agent added'
 Assert-True (-not (Test-Path (Join-Path $F.Repo 'agents\ts-tutor.agent.md'))) 'unmapped agent not copied'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-body.agent.md') 'model: beta' 'body line starting with model: is pulled'
