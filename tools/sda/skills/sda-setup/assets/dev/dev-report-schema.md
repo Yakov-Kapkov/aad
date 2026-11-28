@@ -19,9 +19,6 @@ capturing that divergence is the report's main value.
 ## Files Changed
 - `{path}` — {what changed}
 
-## Units Accomplished
-- {Unit N — name} — {done | partial}
-
 ## Design criteria
 - {criterion id · test id} — {passing at `{test path}` | deviation: {why}}
 
@@ -29,10 +26,10 @@ capturing that divergence is the report's main value.
 - {scenario N — name} — {brief description, with steps where relevant}
 
 ## Issues Encountered
-{Problems hit during RED/GREEN/REFACTOR/QUALITY: gate failures,
+{Problems hit during implementation, refactoring, or quality checks: gate failures,
 unresolved items, workarounds, deviations from the design, assumptions made under
 uncertainty. Omit only if genuinely none.}
-1. {Unit or PHASE if the issues happenned after all units}.
+1. {file, area, or step}.
 {issue}
 {how it was resolved, or left open}
 2. ...
@@ -41,7 +38,7 @@ uncertainty. Omit only if genuinely none.}
 {Pre-existing issues or intentionally deferred work left open — the natural
 next piece of work. Distinct from Issues Encountered (implementation rough edges).
 Omit only if genuinely none.}
-1. {unit or file}. {issue}. {why deferred / what a follow-up would cover}
+1. {file or area}. {issue}. {why deferred / what a follow-up would cover}
 2. ...
 ```
 
@@ -55,10 +52,6 @@ Omit only if genuinely none.}
 ### Files Changed
 - One bullet per file: path + what changed. The implementation surface area.
 
-### Units Accomplished
-- One bullet per implemented unit, marked `done` or `partial`.
-- `partial` requires a matching entry in **Issues Encountered**.
-
 ### Design criteria
 - One bullet per criterion of the flows this work touched, marked `passing` with the test's
   location, or `deviation` with the reason — the design's acceptance criteria are the goal, so
@@ -68,6 +61,7 @@ Omit only if genuinely none.}
 
 ### Scenarios Implemented
 - One bullet per scenario, brief — with steps where they aid the reader.
+- Omit when no story was the input.
 
 ### Issues Encountered
 - **The most important section.** Capture every rough edge: gate failures,

@@ -367,7 +367,7 @@ From the collected indexes, identify every file affected by the change:
 | Dependency matrix row | "When you change X → also update Y" | Rows where X matches the changed file |
 | Component list/table | README table of agents | Entries referencing the changed file by name or path |
 | Sync rules | "mirror change to every language folder" | Rules triggered by the change type |
-| File references | `[sda-dev](agents/sda-dev.agent.md)` | Links or paths pointing to/from the changed file |
+| File references | `[sda-refactor](agents/sda-refactor.agent.md)` | Links or paths pointing to/from the changed file |
 | Folder structure diagrams | ASCII tree in AGENTS.md | Entries that must reflect added/removed/renamed files |
 
 Build a flat list: `(file-to-update, what-to-change, why)`.

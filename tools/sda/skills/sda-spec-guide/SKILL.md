@@ -84,6 +84,5 @@ check it against beforehand.
 
 ## Boundaries
 
-Not covered here: any agent's phase order, the `docs`-unit entry shape
-(`sda-dev`'s route table), and the `manifest.md` table format
+Not covered here: any agent's phase order and the `manifest.md` table format
 (`sda-scribe` — its write step).

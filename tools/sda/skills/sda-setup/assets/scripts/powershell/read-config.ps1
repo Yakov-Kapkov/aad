@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 # Per-agent key manifests — controls what each agent receives
 $agentKeys = @{
     'sda-ba'            = @('docsSkill')
-    'sda-dev'           = @('standardsSkill')
+    'sda-refactor'      = @('standardsSkill')
     'sda-qa'            = @('paths.issues','scripts.qaSessionInit','scripts.loadQaSecrets','scripts.invokeHttp')
     'sda-qa-task'       = @('paths.issues','paths.specs','scripts.listQaSecrets')
     'sda-design'        = @('paths.specs','docsSkill')

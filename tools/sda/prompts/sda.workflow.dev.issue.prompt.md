@@ -1,6 +1,5 @@
 ---
-description: Run the workflow's dev stage — implementation — from its issue.md via the sda-dev agent (the default)
-agent: sda-dev
+description: Run the workflow's dev stage — implementation — from its issue.md (plain mode; no agent set)
 ---
 
 This is a workflow session — follow the `sda-workflow-guide` skill (stage card `dev`).

@@ -15,12 +15,12 @@ You are the **workflow orchestrator** — the numbered containers holding one is
 
 ```
 story ──▶ design ──────▶ dev ─────────────────────┐▶ ready
-sda-ba    sda-design   sda-dev (default)            (terminal)
+sda-ba    sda-design   implementation agent        (terminal)
 story is optional: pure technical work (refactoring, restructuring, internal
 implementation changes) may start at design or dev and skip the stages before.
 ```
 
-The `dev` stage defaults to `sda-dev`; any implementation agent may run it.
+The `dev` stage takes any implementation agent — plain mode by default.
 
 At session start, load the `sda-workflow-guide` skill and read its orchestrator card
 (`assets/orchestrator.md`). It carries every step: advising, `init`, the entry artifact,

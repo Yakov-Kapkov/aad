@@ -427,7 +427,7 @@ Stop every terminal/layer you started. Confirm none remain running.
 {Per failing FR or overall:}
 - **Non-trivial** (spec gap, multi-layer, needs a regression test) → record the
   finding in the report and hand it to **sda-design** to shape a fix.
-- **Trivial** (obvious localized bug) → fix ad-hoc in an implementation agent (default **sda-dev**).
+- **Trivial** (obvious localized bug) → fix ad-hoc in any implementation agent.
 - All PASS → _"Acceptance verified — no action needed."_
 ```
 

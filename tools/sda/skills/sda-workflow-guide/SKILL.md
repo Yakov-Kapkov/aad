@@ -15,7 +15,7 @@ card:
 | orchestrator | `sda-workflow` | [`assets/orchestrator.md`](assets/orchestrator.md) |
 | `story` stage | `sda-ba` | [`assets/stage-story.md`](assets/stage-story.md) |
 | `design` stage | `sda-design` | [`assets/stage-design.md`](assets/stage-design.md) |
-| `dev` stage | `sda-dev` (default), or any implementation agent | [`assets/stage-dev.md`](assets/stage-dev.md) |
+| `dev` stage | any implementation agent (plain mode) | [`assets/stage-dev.md`](assets/stage-dev.md) |
 
 Read your card first. It names your role, your artifact, your input, who you escalate to, and
 when you may `advance`.

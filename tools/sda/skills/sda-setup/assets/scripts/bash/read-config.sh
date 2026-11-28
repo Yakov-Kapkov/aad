@@ -15,7 +15,7 @@ REPO_ROOT="$(pwd)"
 # Agent → config keys (space-separated)
 case "$AGENT" in
     sda-ba)            KEYS="docsSkill" ;;
-    sda-dev)           KEYS="standardsSkill" ;;
+    sda-refactor)      KEYS="standardsSkill" ;;
     sda-qa)            KEYS="paths.issues scripts.qaSessionInit scripts.loadQaSecrets scripts.invokeHttp" ;;
     sda-qa-task)       KEYS="paths.issues paths.specs scripts.listQaSecrets" ;;
     sda-design)        KEYS="paths.specs docsSkill" ;;

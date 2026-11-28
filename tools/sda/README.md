@@ -101,7 +101,7 @@ user attached: an outline, not a requirements spec, with no design or implementa
 Files, text, or excerpts the user attaches are saved under the container's `assets/` folder and
 linked from `issue.md`. Every stage starts from it, so the work is never re-stated:
 `/sda.workflow.story.issue` (`sda-ba`),
-`/sda.workflow.design.issue` (`sda-design`), or `/sda.workflow.dev.issue` (launches `sda-dev`, the default).
+`/sda.workflow.design.issue` (`sda-design`), or `/sda.workflow.dev.issue` (plain mode — no agent set).
 
 Create one with `/sda.workflow.init`, then start the owning agent on it in its own session. The
 `sda-workflow` agent is the orchestrator surface: it reports where a container sits, names the next
@@ -157,7 +157,7 @@ requirements change ships together with the AI readme routing that makes it reac
 but never with a features-list entry, which records delivery. A requirements-only change
 needs no workflow container; it runs ad hoc.
 
-### Implement — `sda-dev`
+### Implement — any agent (plain mode)
 
 ```
 Implement the order-list endpoint.
@@ -169,12 +169,16 @@ For quick, one-off changes:
 Fix the bug where createOrder throws when quantity is 0.
 ```
 
-`sda-dev` orchestrates the TDD loop (RED → GREEN → refactor) and owns quality checks. It delegates test writing, coding, refactoring, and gate execution to subagents to keep each context small and reasoning sharp.
+The `dev` stage needs no custom agent. The design folder carries the acceptance criteria — every
+flow's pseudo-tests — so a plain session implements against them, loads the coding-standards
+skill, runs the repo's own checks, and writes `dev-report.md` itself, with each criterion marked
+passing or named as a deviation. The container advances to `ready` only once that report exists.
+Any implementation agent may run the stage instead; `/sda.workflow.dev.issue` sets no agent, so it
+runs in whichever session pastes it.
 
-The `dev` stage defaults to `sda-dev` and accepts any other implementation agent.
-`/sda.workflow.dev.issue` launches `sda-dev`; another implementation agent runs the same stage by
-following the `sda-workflow-guide` skill without the prompt — either way the session writes the
-container's `dev-report.md`, and the container advances to `ready` only once that report exists.
+A refactoring pass runs in a fresh context through `sda-refactor` — *"refactor the files I changed
+since main"*. It derives its own scope, changes structure only, and reverts any change that breaks
+a test. `sda-dev-quality` reports the repo's gates on request.
 
 ### Design — `sda-design`
 
@@ -242,32 +246,29 @@ finds — it reports, and leaves routing to you.
 | `sda-ba` | Business Analyst — elicits a raw requirement into requirements documentation, one ready User Story (Actor + Gherkin + measurable NFRs), or both; works from requirements documentation only, flags contradictions with existing requirements, and owns the requirements docs together with the readme routing that exposes them; gated by two checklists (Definition of Ready for stories, requirements conformance for doc changes) | Claude Sonnet 5 | read, search, agent, edit, execute |
 | `sda-design` | System architecture + feature design — components, contracts, diagrams, the design folder (entry, components, contracts, flows), convention + ADR docs | Claude Sonnet 5 | read, search, agent, execute |
 | `sda-qa-task` | Authors the black-box acceptance spec (`qa-task.md`) for existing behaviour | Claude Sonnet 5 | read, search, execute, agent |
-| `sda-dev` | TDD implementation orchestrator — delegates RED/GREEN to subagents to keep context small; routes `docs` units to sda-scribe + sda-docs-check; default implementation agent for the workflow's `dev` stage; user-invoked only, never a subagent | project config | read, execute, agent |
 | `sda-qa` | Runtime acceptance QA — starts the app, drives a real browser/CLI through the functional requirements, writes `qa-report.md` (read-only on source) | Claude Sonnet 5 | read, edit, search, execute, browser |
 | `sda-workflow` | Workflow orchestrator surface — reports where a container sits, names the single next action and its owner, owns `init` (plus `issue.md`, `assets/`, and the per-stage nested sessions), a user-requested escalation, `advance` on request, and a user-requested commit (delegated to `commit` with links to the workflow's artifacts), and delegates the escalation brief to sda-scribe. Follows the `sda-workflow-guide` skill's orchestrator card; never triggers a producer, never resolves an escalation | Claude Sonnet 5 | all (none declared) |
 
-### Subagents (invoked by pipeline agents)
+### Support agents (delegated, or invoked directly)
 
 | Agent | Role | Model | Tools |
 |---|---|---|---|
-| `sda-scribe` | Universal scribe: writes qa-task.md, dev-report.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract specs, manifest.md, and the files of a `docs` unit | Claude Haiku 4.5 | read, edit, search |
-| `sda-code-explore` | Fast read-only codebase exploration (invoked by sda-qa-task, sda-dev, sda-design) | Claude Haiku 4.5 | read, search |
+| `sda-scribe` | Universal scribe: writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract specs, manifest.md, and a mechanical doc change | Claude Haiku 4.5 | read, edit, search |
+| `sda-code-explore` | Fast read-only codebase exploration (invoked by sda-qa-task, sda-design, and implementation sessions) | Claude Haiku 4.5 | read, search |
 | `sda-web-explore` | Web research — fetches live API docs and library specs (invoked by sda-design) | Claude Haiku 4.5 | web |
-| `sda-test-writer` | Writes tests for TDD slices (RED) and tests-only slices. Mechanical worker: makes domain decisions within the assigned unit; stops and reports anything outside scope. | project config | read, edit, search, execute |
-| `sda-coder` | Implements production code (GREEN) and integration slices. Mechanical worker: makes domain decisions within the assigned unit; stops and reports anything outside scope. | project config | read, edit, search, execute |
-| `sda-refactor` | Runs the REFACTOR pass without changing behaviour: per-unit (refactors the code each unit added or modified) plus a final cross-unit duplication pass; reverts any change that breaks a test. | project config | read, edit, search, execute |
-| `sda-dev-quality` | Runs quality gates (types, lint, tests, coverage, build, pre-merge) in **local** (target files) or **global** (whole scope) mode. Check-and-report only — never fixes. Invoked by sda-dev (Phase 5, global) or standalone. | Claude Haiku 4.5 | execute |
-| `sda-docs-check` | Verifies the docs tree (global + per-subproject) + convention/ADR-doc integrity + drift, the design folder's internal consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list) against reality. Full scope, or targeted on a `docs` unit's files. Check-and-report only — never fixes. Invoked by sda-design and sda-dev. | Claude Sonnet 5 | read, search, execute, agent |
+| `sda-refactor` | Behaviour-preserving refactor pass over a scope it resolves itself — named files, or the change set since a ref: deduplication, naming, structure, simplification. Works inside the subprojects the resolved files belong to; a duplication spanning two subprojects is proposed with its extraction, and applied only on explicit approval. Reverts any change that breaks a test. Call with paths, or a base ref; reports the scope it resolved. Named by the user, or picked up by an implementation session that needs a fresh context. | project config | read, edit, search, execute, askQuestions |
+| `sda-dev-quality` | Runs quality gates (types, lint, tests, coverage, build, pre-merge) in **local** (target files) or **global** (whole scope) mode. Check-and-report only — never fixes. Standalone, or on an implementation session's request. | Claude Haiku 4.5 | execute |
+| `sda-docs-check` | Verifies the docs tree (global + per-subproject) + convention/ADR-doc integrity + drift, the design folder's internal consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list) against reality. Full scope, or targeted on the files an implementation session just wrote. Check-and-report only — never fixes. Invoked by sda-design and by implementation sessions. | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-diagram-writer` | Renders Mermaid diagrams from structured `DIAGRAM` blocks into `.md` files, returning the written path. Invoked by sda-design. | Claude Sonnet 5 | edit |
 
 
 **Model configuration:** Implementation agents use models from `project-config.json`. Default: Claude Sonnet. Run sda-setup (or say "update sda") to resolve family names and apply to agent files. See [Model configuration](#model-configuration).
 
-`sda-dev` orchestrates the TDD loop and owns quality checks, delegating test writing, coding, refactoring, and gate execution to subagents to keep each context small. A `docs` unit routes to `sda-scribe` (write) and then `sda-docs-check` (targeted verification).
+`sda-refactor` is implementation's only subagent: it resolves its own scope and needs no caller-supplied file list, so an implementation session hands it a refactor pass (or the user invokes it) with no orchestration in between. A mechanical doc change routes to `sda-scribe` (write) and then `sda-docs-check` (targeted verification).
 
-`sda-scribe` is the universal scribe for SDA planning and implementation agents — it writes qa-task.md, dev-report.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract spec files, and manifest.md. It uses Haiku for cost efficiency since it performs no reasoning — only schema formatting and file I/O. `sda-code-explore` is invoked by `sda-qa-task`, `sda-dev`, and `sda-design` for codebase research — also Haiku, since it only reads and reports. `sda-web-explore` is invoked by `sda-design` for live web/API research when documentation may have changed.
+`sda-scribe` is the universal scribe for SDA planning and implementation agents — it writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract spec files, and manifest.md. It exists for callers that cannot write themselves (`sda-design`, `sda-qa-task`) or that face a schema-heavy format. It uses Haiku for cost efficiency since it performs no reasoning — only schema formatting and file I/O. `sda-code-explore` is invoked by `sda-qa-task`, `sda-design`, and implementation sessions for codebase research — also Haiku, since it only reads and reports. `sda-web-explore` is invoked by `sda-design` for live web/API research when documentation may have changed.
 
-All pipeline agents are user-invokable and used as needed.
+All pipeline agents are user-invokable and used as needed; `sda-refactor` is also model-invokable, so an implementation session can pick it up without the user naming it.
 
 ### Skills
 
@@ -294,61 +295,28 @@ All pipeline agents are user-invokable and used as needed.
 | `sda.workflow.handle-escalation` | Handles the open escalation in the current session — the escalated-to stage agent runs its resolve steps |
 | `sda.workflow.story.issue` | Starts the story stage from the container's `issue.md` — switches to the sda-ba agent |
 | `sda.workflow.design.issue` | Starts the design stage from the container's `issue.md` — switches to the sda-design agent |
-| `sda.workflow.dev.issue` | Starts the dev stage from the container's `issue.md` — switches to the sda-dev agent, the default; the stage accepts any implementation agent |
+| `sda.workflow.dev.issue` | Starts the dev stage from the container's `issue.md` — sets no agent, so plain mode runs it; the stage accepts any implementation agent |
 
 ---
 
-## Workflow phases
+## Dev stage
 
 ```
 INIT  (once per project)
   sda-setup scaffolds .sda/ and writes .sda/project-config.json.
   Commands are read at run time from the repo's own context.
 
-sda-dev execution — phases 0–6 (per sda-dev.agent.md)
+dev stage — plain mode, from the container's design/ folder
+  Reads design/design.md, then components.md, contracts.md, and only the flows the work touches.
+  Implements until every pseudo-test of those flows passes as a runnable test.
+  A mechanical doc change goes through sda-scribe, then sda-docs-check (targeted).
+  Runs the repo's own checks (tests, types, lint, format, build).
+  Writes dev-report.md — each design criterion passing or named as a deviation.
 
-PHASE 0 — BOOTSTRAP  (once per conversation)
-  Retains shell + project config from session context; detects mode.
-  Workflow: works from the container's `design/` folder.
-  Ad-hoc: delegates exploration, then derives the work unit.
-
-PHASE 1 — PLAN  (per unit)
-  Derives the work unit; routes by unit type — RED, GREEN,
-  REFACTOR, or DOCS.
-
-PHASE 2 — RED
-  Delegates test writing to sda-test-writer.
-  Presents the RED gate — new tests fail, pre-existing tests pass.
-
-PHASE 3 — GREEN
-  Delegates implementation to sda-coder until all tests pass.
-  Presents the GREEN gate.
-
-PHASE 3·D — DOCS  (`docs` unit)
-  Delegates the doc files to sda-scribe (full content or anchored delta),
-  then verifies them against the code with sda-docs-check (targeted scope).
-  No RED, no GREEN, no refactor, no quality gates.
-
-PHASE 4 — REFACTOR
-  Delegates each unit's files to sda-refactor as it completes (per-unit);
-  after all units, a thin cross-unit pass removes inter-unit duplication.
-
-PHASE 5 — QUALITY CHECKS
-  Delegates quality gates to sda-dev-quality in global mode — gates run per project scope.
-  Presents per-scope results.
-
-PHASE 6 — FINALIZE  (workflow mode)
-  Delegates dev-report.md (what was built + design-criteria outcomes + issues encountered + follow-up opportunities) to sda-scribe.
-  QA is not part of this phase — you invoke sda-qa yourself afterwards
-  (see "Verify acceptance — sda-qa").
+refactor pass (optional)
+  sda-refactor resolves its own scope — named files, or the change set since a ref.
+  Behaviour-preserving; reverts any change that breaks a test.
 ```
-
-### Mode routing (sda-dev)
-
-| Invocation | Mode | Behaviour |
-|---|---|---|
-| The request names a workflow container, or its entry prompt declares one | `workflow` | Full TDD workflow — RED → GREEN → refactor → quality checks — writing `<wf>/dev-report.md` |
-| Any other coding request | `ad-hoc` | Implement directly — standards and quality checks still enforced |
 
 ---
 
@@ -410,10 +378,7 @@ The `models` section in `project-config.json` controls which AI model each agent
   "sda-code-explore": "Claude Haiku",
   "sda-web-explore": "Claude Haiku",
   "sda-diagram-writer": "Claude Sonnet",
-  "sda-dev": "Claude Sonnet",
   "sda-qa": "Claude Sonnet",
-  "sda-test-writer": "Claude Sonnet",
-  "sda-coder": "Claude Sonnet",
   "sda-refactor": "Claude Sonnet",
   "sda-docs-check": "Claude Sonnet",
   "sda-dev-quality": "Claude Haiku"
@@ -426,15 +391,12 @@ The `models` section in `project-config.json` controls which AI model each agent
 | `sda-ba` | Authors requirements documentation and User Stories | `Claude Sonnet` |
 | `sda-design` | System + feature design; owns the doc tree and readmes | `Claude Sonnet` |
 | `sda-qa-task` | Authors the black-box QA acceptance spec | `Claude Sonnet` |
-| `sda-scribe` | Universal scribe: qa-task.md, dev-report.md, convention + ADR docs, design docs, contract specs, manifest.md | `Claude Haiku` |
+| `sda-scribe` | Universal scribe: qa-task.md, convention + ADR docs, design docs, contract specs, manifest.md | `Claude Haiku` |
 | `sda-code-explore` | Fast codebase exploration | `Claude Haiku` |
 | `sda-web-explore` | Web research — live API and library docs | `Claude Haiku` |
 | `sda-diagram-writer` | Renders Mermaid diagrams to `.md` files | `Claude Sonnet` |
-| `sda-dev` | Orchestrates TDD workflow | `Claude Sonnet` |
 | `sda-qa` | Runtime acceptance QA | `Claude Sonnet` |
-| `sda-test-writer` | Writes tests (RED phase) | `Claude Sonnet` |
-| `sda-coder` | Implements production code (GREEN phase) | `Claude Sonnet` |
-| `sda-refactor` | Runs the REFACTOR pass (behaviour-preserving) | `Claude Sonnet` |
+| `sda-refactor` | Behaviour-preserving refactor pass, scope resolved by the agent | `Claude Sonnet` |
 | `sda-dev-quality` | Runs per-scope quality gates | `Claude Haiku` |
 | `sda-docs-check` | Verifies docs tree + convention/ADR docs + design-folder consistency + AI-readme routing | `Claude Sonnet` |
 
@@ -453,9 +415,9 @@ Written by the `sda-setup` skill. Stores project-level settings injected into ea
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `standardsSkill` | `string` | `standards-compliance` | Name of the skill carrying coding standards. `sda-dev`, `sda-coder`, `sda-refactor`, and `sda-test-writer` load it before generating code. |
+| `standardsSkill` | `string` | `standards-compliance` | Name of the skill carrying coding standards. Injected into `sda-refactor`'s session context by its config hook before it writes code. |
 | `docsSkill` | `string` | `make-repo-ai-friendly` | Name of the skill carrying the docs-map schema, the default tree profile, and the doc schemas. Loaded by `sda-design`, `sda-scribe`, `sda-ba`, and `sda-docs-check`. |
-| `paths.specs` | `string` | `.sda/specs` | Root folder for specification files (OpenAPI, JSON Schema, etc.). Written by sda-scribe — `sda-design` creates specs, a `docs` unit amends an existing one. Read by sda-design, sda-qa-task, and sda-docs-check. |
+| `paths.specs` | `string` | `.sda/specs` | Root folder for specification files (OpenAPI, JSON Schema, etc.). Written by sda-scribe — `sda-design` creates specs, implementation amends an existing one. Read by sda-design, sda-qa-task, and sda-docs-check. |
 | `paths.issues` | `string` | `.sda/issues` | Root folder for QA specs: each `<NNN>-<slug>/` holds a `qa-task.md` authored by sda-qa-task and the `qa-report.md` written by sda-qa. |
 | `paths.secrets` | `string` | `.sda/secrets` | Git-ignored folder holding `qa.secrets.env` credentials used by sda-qa. |
 | `scripts.loadQaSecrets` | `string` | `.sda/scripts/qa/load-qa-secrets.ps1` | Path to the QA secrets loader script (legacy — superseded by `qaSessionInit`). Still used as a fallback when `qaSessionInit` is absent. Use the `.sh` variant on Bash/Unix. |
@@ -484,7 +446,7 @@ Example:
 
 ### Standards files
 
-Loaded by the code-producing agents — `sda-test-writer`, `sda-coder`, and `sda-refactor` — from the `standardsSkill` name `sda-dev` passes in every delegation, before any code is written. Every rule is treated as mandatory; there are no optional guidelines.
+Injected into session context by `sda-refactor`'s config hook. Every rule is treated as mandatory; there are no optional guidelines.
 
 ---
 
@@ -522,11 +484,10 @@ container-consistency verification, and CLI misuse.
 
 - **The `sda-setup` skill runs once per project, not per change.** Re-run it to refresh config or scripts.
 - **`sda-design` is read-only.** It researches and decides content, but never edits any file — all writes are delegated to `sda-scribe`.
-- **One docs writer.** `sda-coder` and `sda-refactor` never edit docs. A **mechanical** doc change (new entry in an existing format) goes through a `docs` unit → `sda-scribe` (write) → `sda-docs-check` (targeted verify); a **semantic** one (new concept, convention, ADR, vocabulary, tree structure, routing) goes through `sda-design`. At most one `docs` unit per session, last in the route.
+- **One docs writer.** `sda-refactor` never edits docs. A **mechanical** doc change (new entry in an existing format) goes through `sda-scribe` (write) → `sda-docs-check` (targeted verify); a **semantic** one (new concept, convention, ADR, vocabulary, tree structure, routing) goes through `sda-design`.
 - **One owner per planning artifact.** Story → `sda-ba`, design → `sda-design`, dev report → the implementation agent that ran the `dev` stage; every other agent is read-only on them. `workflow.json` is written by its script only — never hand-edited.
-- **One spec creator.** `sda-design` creates a spec for every boundary a feature crosses, before implementation begins; implementation may only amend an existing spec through a `docs` unit, never create one. A missing spec hard-stops implementation.
+- **One spec creator.** `sda-design` creates a spec for every boundary a feature crosses, before implementation begins; implementation may only amend an existing spec through an anchored delta, never create one. A missing spec hard-stops implementation.
 - **An undocumented command is reported `❌ unable to verify`.** Never invent a substitute.
-- **Standards are mandatory, always.** Every code-producing agent loads the `standardsSkill` skill before writing — `sda-dev` passes the skill name in every delegation, even for trivial fixes or ad-hoc requests.
-- **Quality checks are non-negotiable.** After any code change, all quality gates (tests, coverage, pre-merge, types, lint, full test suite) must run and pass before finishing. `sda-dev` delegates them to `sda-dev-quality` (Phase 5) and never runs a gate itself.
-- **Tests must be failing before GREEN begins.** `sda-dev` presents the RED gate — new tests fail, pre-existing tests pass — before delegating GREEN to `sda-coder`.
+- **Standards are mandatory, always.** The `standardsSkill` skill is injected into `sda-refactor`'s session context before it writes — even for trivial fixes.
+- **Quality checks are non-negotiable.** After any code change, the repo's gates (tests, coverage, pre-merge, types, lint, full test suite) must run and pass before finishing — the implementation session runs them, and `sda-dev-quality` reports them on request.
 - **Complexity is proportional.** `sda-design` matches design depth to scope — no patterns, abstractions, or architectural discussions for small, single-file changes.

@@ -1,10 +1,19 @@
 # Stage card — dev
 
-- **You are** `sda-dev` (default) or any implementation agent. **Stage:** `dev` — implementation.
+- **You are** any implementation agent — plain mode by default, no custom agent needed.
+  **Stage:** `dev` — implementation.
 - **Artifact:** `<wf>/dev-report.md` — one file at the container root, recording what was
-  actually built.
+  actually built, written per `.sda/resources/dev/dev-report-schema.md`.
 - **Input:** `<wf>/issue.md`, plus `<wf>/design/` when the `design` stage was not skipped —
   the entry first, then the components, the contracts, and only the flows the work touches.
+- **Acceptance criteria:** the flows' pseudo-tests. The work is done when each one passes as a
+  runnable test; a criterion that cannot be met is a `deviation` in `dev-report.md`, never a
+  silent pass.
+- **Standards and checks:** the coding-standards skill is loaded before any code is written;
+  the repo's own checks run to their verdict.
+- **Refactor:** a refactoring pass changes structure only — revert any change that breaks a
+  test, never fix forward. `sda-refactor` runs one in a fresh context when the change grew
+  large.
 - **Escalate:** default one stage back (`design`) — a boundary the work crosses has no spec,
   or a spec is too coarse to conform to. Add `to story` when the story's FRs/NFRs are
   themselves insufficient.

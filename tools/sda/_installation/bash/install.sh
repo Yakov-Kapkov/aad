@@ -8,7 +8,7 @@
 #   $1           Path to .copilot folder
 #   -a           Comma-separated agent basenames (optional filter)
 #   -e           Comma-separated agent basenames to exclude
-#   models       Pipe-delimited "agentname=model" assignments (e.g. "sda-dev=Claude Opus 4|sda-coder=Claude Haiku 4.5")
+#   models       Pipe-delimited "agentname=model" assignments (e.g. "sda-design=Claude Opus 4|sda-refactor=Claude Haiku 4.5")
 
 set -euo pipefail
 
@@ -125,6 +125,9 @@ RETIRED=(
     "agents/sda-toolscan.agent.md"
     "agents/sda-tool-installer.agent.md"
     "prompts/sda.setup.no-scan.prompt.md"
+    "agents/sda-dev.agent.md"
+    "agents/sda-coder.agent.md"
+    "agents/sda-test-writer.agent.md"
 )
 for r in "${RETIRED[@]}"; do
     target="$TARGET_BASE/$r"

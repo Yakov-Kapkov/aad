@@ -20,7 +20,7 @@
 
 .PARAMETER ScriptArgs
     Pipe-delimited "agentname=model" assignments.
-    Example: 'sda-coder=Claude Opus 4 (Copilot)|sda-dev=Claude Opus 4 (Copilot)'
+    Example: 'sda-design=Claude Opus 4 (Copilot)|sda-refactor=Claude Opus 4 (Copilot)'
 #>
 
 param(
@@ -83,6 +83,9 @@ $Retired = @(
     'agents\sda-toolscan.agent.md'
     'agents\sda-tool-installer.agent.md'
     'prompts\sda.setup.no-scan.prompt.md'
+    'agents\sda-dev.agent.md'
+    'agents\sda-coder.agent.md'
+    'agents\sda-test-writer.agent.md'
 )
 foreach ($R in $Retired) {
     $Target = Join-Path $TargetBase $R

@@ -16,8 +16,8 @@ request is a valid outcome: change nothing, say what stays unresolved, and stop.
    open escalation with its `owner`, `reason`, and `brief`.
 3. Name the **single** next action, its agent, and that agent's entry prompt: story →
    `/sda.workflow.story.issue` (`sda-ba`), design → `/sda.workflow.design.issue`
-   (`sda-design`), dev → `/sda.workflow.dev.issue` (`sda-dev`, the default — any implementation
-   agent may run the stage). Present every artifact as a clickable link to its file, starting with
+   (`sda-design`), dev → `/sda.workflow.dev.issue` (any implementation agent — plain mode by
+   default). Present every artifact as a clickable link to its file, starting with
    the container's `issue.md`.
 4. An open escalation blocks `advance`: the next action is the `owner` stage's agent, which
    resolves it. Say that instead of offering a move.
@@ -118,10 +118,9 @@ line to paste:
 |---|---|---|
 | `story` | `sda-ba` | `/sda.workflow.story.issue` |
 | `design` | `sda-design` | `/sda.workflow.design.issue` |
-| `dev` | `sda-dev` (default) | `/sda.workflow.dev.issue` |
+| `dev` | any implementation agent | `/sda.workflow.dev.issue` |
 
-The `dev` stage defaults to `sda-dev`; any other implementation agent runs it by following the
-skill's `dev` card without pasting the prompt, which switches to `sda-dev`.
+The `dev` stage takes any implementation agent — plain mode runs it with no agent selected.
 
 Example:
 

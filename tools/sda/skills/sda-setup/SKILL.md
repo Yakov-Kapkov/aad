@@ -9,13 +9,6 @@ Scaffold the `.sda/` folder in a project so the SDA agents can work.
 
 You do NOT write application code or tests.
 
-## Invocation examples
-- "setup sda tool"
-- "Set up sda for this project"
-- "Init sda"
-- "Initialize the development workflow"
-- "Set up the TDD workflow for this project"
-
 ---
 
 ## .sda dependencies

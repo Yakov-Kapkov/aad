@@ -1,6 +1,6 @@
 ---
 name: sda-docs-check
-description: "Read-only verifier of docs vs reality: the global + per-subproject docs tree, the convention, ADR, and requirements trees, drift, the design entry's altitude rules and design-folder consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list). Use when: checking the docs, auditing the AI readme, after a design update, or verifying the files a `docs` unit just wrote. Check-and-report only; never fixes."
+description: "Read-only verifier of docs vs reality: the global + per-subproject docs tree, the convention, ADR, and requirements trees, drift, the design entry's altitude rules and design-folder consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list). Use when: checking the docs, auditing the AI readme, after a design update, or verifying the files an implementation session just wrote. Check-and-report only; never fixes."
 argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tree, or pass a design-entry path. Optionally pass an expected docs structure, or "use the default".
 tools: ["read", "search", "execute", "agent"]
 agents: ["sda-code-explore"]
@@ -95,7 +95,7 @@ Access all files below by exact path from the repo root — never search for the
 
 | Scope | Runs | Use when |
 |---|---|---|
-| `targeted` | Stages 1 + 3 only, limited to the caller's file list | After a `docs` unit is written. Caller passes the exact files written. |
+| `targeted` | Stages 1 + 3 only, limited to the caller's file list | After an implementation session writes files. Caller passes the exact files written. |
 | `full` (default) | All stages | Design-time audit, or the user says "check the docs". |
 
 **Targeted scope:** for each passed file, verify placement per the doc tree

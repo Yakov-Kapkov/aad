@@ -8,7 +8,7 @@ Rules for AI agents working on the SDA (Software Development Assistant) tool sui
 
 SDA is a coordinated suite of AI agents that implement a Specification-Driven Development workflow. Agents are **tightly coupled by design** — they share file formats, workflow contracts, and behavioral rules. Changes to one agent frequently require synchronized changes to connected agents and shared resources.
 
-A **workflow** is a numbered container (`.sda/workflows/<NNN>. <slug>/`) holding one requirement's entry artifact (`issue.md`), optional `assets/` context files, its artifacts — `user-story.md`, the `design/` folder (`design.md` plus its components, contracts, and flows), and `dev-report.md` — plus script-written state that tracks their stage. Progress runs `story → design → dev → ready`; `dev` is the single implementation stage and its artifact is the container's `dev-report.md`, written by whichever implementation agent the user runs it in (default `sda-dev`). Producers work workflow sessions by following the `sda-workflow-guide` skill, so their own files carry no workflow CLI or state logic. `sda-design` runs in a workflow container only; `sda-ba` may also work ad hoc for requirements-only sessions; implementation agents may also work ad-hoc, without the skill.
+A **workflow** is a numbered container (`.sda/workflows/<NNN>. <slug>/`) holding one requirement's entry artifact (`issue.md`), optional `assets/` context files, its artifacts — `user-story.md`, the `design/` folder (`design.md` plus its components, contracts, and flows), and `dev-report.md` — plus script-written state that tracks their stage. Progress runs `story → design → dev → ready`; `dev` is the single implementation stage and its artifact is the container's `dev-report.md`, written by whichever implementation agent the user runs it in — plain mode by default, no custom agent required. Producers work workflow sessions by following the `sda-workflow-guide` skill, so their own files carry no workflow CLI or state logic. `sda-design` runs in a workflow container only; `sda-ba` may also work ad hoc for requirements-only sessions; implementation agents may also work ad-hoc, without the skill.
 
 ## Folder Structure
 
@@ -21,15 +21,12 @@ tools/sda/
 │   ├── sda-ba.agent.md                ← Business Analyst: raw requirement → requirements docs, a ready User Story, or both
 │   ├── sda-design.agent.md            ← system + feature design
 │   ├── sda-qa-task.agent.md           ← qa-task.md authoring
-│   ├── sda-scribe.agent.md             ← subagent: universal scribe (qa-task.md, dev-report.md, convention + ADR + design docs, the design folder, specs, manifest.md)
+│   ├── sda-scribe.agent.md             ← subagent: universal scribe (qa-task.md, convention + ADR + design docs, the design folder, specs, manifest.md)
 │   ├── sda-code-explore.agent.md       ← subagent: fast read-only codebase exploration
 │   ├── sda-web-explore.agent.md        ← subagent: web research for up-to-date API docs and library specs
-│   ├── sda-dev.agent.md           ← TDD implementation orchestrator; default implementation agent for the workflow's `dev` stage; user-invoked only
-│   ├── sda-test-writer.agent.md       ← subagent: writes tests (RED phase)
-│   ├── sda-coder.agent.md             ← subagent: writes production code (GREEN phase)
-│   ├── sda-refactor.agent.md          ← subagent: refactoring pass (REFACTOR phase)
-│   ├── sda-dev-quality.agent.md       ← subagent: per-scope quality gates (Phase 5); check-and-report only
-│   ├── sda-docs-check.agent.md       ← subagent: verifies docs tree + convention/ADR docs + AI-readme routing against reality (full scope, or targeted on a `docs` unit's files) + the design folder against itself; check-and-report only
+│   ├── sda-refactor.agent.md          ← behaviour-preserving refactor pass; resolves its own scope; user- or model-invoked
+│   ├── sda-dev-quality.agent.md       ← quality gates per scope; check-and-report only
+│   ├── sda-docs-check.agent.md       ← subagent: verifies docs tree + convention/ADR docs + AI-readme routing against reality (full scope, or targeted on the files an implementation session just wrote) + the design folder against itself; check-and-report only
 │   ├── sda-qa.agent.md                 ← runtime acceptance QA (read-only on source; writes qa-report.md)
 │   └── sda-diagram-writer.agent.md   ← subagent: renders Mermaid diagrams from DIAGRAM blocks → `.md` files with ```mermaid fenced blocks
 ├── prompts/
@@ -44,7 +41,7 @@ tools/sda/
 │   ├── sda.workflow.handle-escalation.prompt.md ← handle the open escalation in the current session
 │   ├── sda.workflow.story.issue.prompt.md ← story stage, from the container's issue.md (sda-ba)
 │   ├── sda.workflow.design.issue.prompt.md ← design stage, from the container's issue.md (sda-design)
-│   └── sda.workflow.dev.issue.prompt.md    ← dev stage, from the container's issue.md (launches sda-dev, the dev stage's default)
+│   └── sda.workflow.dev.issue.prompt.md    ← dev stage, from the container's issue.md (plain mode; sets no agent)
 └── skills/
     ├── sda-workflow-guide/            ← the workflow layer: fixed paths, CLI, role cards, state-script twins
     │   ├── SKILL.md
@@ -102,13 +99,16 @@ tools/sda/
 
 ## Agent Dependency Map
 
-### Orchestrated implementation
+### Implementation
 
-The TDD implementation phase is **orchestrated**: `sda-dev` derives work units from the request and the design, then delegates RED to `sda-test-writer`, GREEN to `sda-coder`, and the REFACTOR pass to `sda-refactor` to keep each context small.
+The `dev` stage is run by any implementation agent — plain mode, no custom agent — working from
+the design folder's flows as acceptance criteria. `sda-refactor` is implementation's only
+subagent: any agent, or the user, may delegate a behaviour-preserving refactor pass to it, and it
+resolves its own scope.
 
-| Agent(s) | How it works |
+| Agent | How it works |
 |---|---|
-| `sda-dev` → `sda-test-writer` + `sda-coder` + `sda-refactor` + `sda-dev-quality` | Orchestrator delegates RED to `sda-test-writer`, GREEN to `sda-coder`, REFACTOR to `sda-refactor`, and QUALITY to `sda-dev-quality`; it owns TDD workflow decisions (slice processing, verification, state tracking) |
+| `sda-refactor` | Standalone. Resolves its scope from the request — named files, or the change set since a ref — never waits for a caller's file list |
 
 ### Agent relationships
 
@@ -128,13 +128,12 @@ sda-qa-task ─delegates─▸ sda-code-explore            entry-point discovery
 sda-qa-task ─delegates─▸ sda-scribe                  qa-task.md write (Mode 4)
 user ──▸ sda-qa                                          runtime acceptance QA
 
-sda-dev ─delegates─▸ sda-test-writer             RED phase
-sda-dev ─delegates─▸ sda-coder                   GREEN phase
-sda-dev ─delegates─▸ sda-refactor                REFACTOR phase
-sda-dev ─delegates─▸ sda-code-explore            ad-hoc mode: codebase exploration
-sda-dev ─delegates─▸ sda-scribe                  dev-report.md (Mode 3) + `docs` unit files (Phase 3·D)
-sda-dev ─delegates─▸ sda-docs-check             `docs` unit verification, targeted scope (Phase 3·D)
-sda-dev ─delegates─▸ sda-dev-quality             per-scope quality gates (Phase 5)
+user ──▸ implementation agent (plain mode)             dev stage: design folder → code + dev-report.md
+implementation agent ─delegates─▸ sda-refactor   fresh-context refactor pass, when the change grew large
+implementation agent ─delegates─▸ sda-scribe     mechanical doc changes (Mode 6)
+implementation agent ─delegates─▸ sda-docs-check targeted verification of the files it wrote
+implementation agent ─delegates─▸ sda-dev-quality quality gates on request
+implementation agent ─delegates─▸ sda-code-explore codebase exploration
 ```
 
 ### Detailed dependency matrix
@@ -145,19 +144,14 @@ sda-dev ─delegates─▸ sda-dev-quality             per-scope quality gates (
 | `assets/design/*.md` | `sda-design` (owns the content), `sda-scribe` (reads the schema for each target file — Modes 7, 9, 10, 11), `sda-docs-check` (reads them to judge the folder against itself), **sda-setup skill** (copies the folder to `.sda/resources/design/`) | The design folder's schemas, one per document: the entry (`design-record-schema.md` — index, criteria, decision taxonomy, altitude), the component model, the contracts, and the flow file. The recording method lives in the `test-driven-design` skill |
 | User Story output path (container root, `<wf>/user-story.md`) | `sda-ba` (writes it), `user-story-schema.md` (its `## Context` block), `workflow-schema.md` (container template) | The story is the `story` stage's artifact — one file at the container root, beside `design/` and `dev-report.md` |
 | Design folder path (`<wf>/design/`) | `sda-design` (owns it), `sda-scribe` (Modes 7, 9, 10, 11 target paths), `sda-workflow-guide` (stage cards, container template, orchestrator card, path table, `workflow.ps1`/`workflow.sh` gate), `README.md` | The design stage's artifact — `design.md` is the entry the script checks, beside `components.md`, `contracts.md`, and `flows/`; absent parts are absent files. The flows are the change's acceptance criteria |
-| `sda-dev` RED/test-writing rules | `sda-test-writer` | `sda-test-writer` executes the RED phase the orchestrator delegates |
-| `sda-dev` GREEN/implementation rules | `sda-coder` | `sda-coder` executes the GREEN phase the orchestrator delegates |
-| `sda-dev` REFACTOR/refactoring rules | `sda-refactor` | `sda-refactor` executes both refactor scopes (per-unit 4·U, cross-unit 4·X) the orchestrator delegates; for `refactoring` units, also receives and applies Changes blocks as sweep 0. The `In-scope symbols` entries are produced by `sda-test-writer` (one locator per test), sourced and persisted by `sda-dev`, and parsed by `sda-refactor` — the entry syntax is one contract across all three |
-| `sda-dev` delegation format | `sda-test-writer`, `sda-coder`, and `sda-refactor` input contracts | Subagents parse the exact format the orchestrator sends |
-| Approval gate structure or output templates | All of: `sda-dev`, `sda-test-writer`, `sda-coder`, `sda-refactor` | Gate outputs must be consistent across the orchestrated flow |
-| `### Verification commands` block in every phase result | `sda-test-writer`, `sda-coder`, `sda-refactor`, `sda-dev-quality` (emit the exact commands they ran), `sda-dev` (relays them verbatim) | Each phase result names the commands that produced its verdict, so a reader can re-run them |
-| `refactoring` unit type routing | `sda-dev` (routes to Phase 4·U directly, passes Changes blocks), `sda-refactor` (accepts Changes field, applies as sweep 0) | New unit type skips GREEN; sda-refactor handles both prescribed transformations and improvement sweeps |
-| `standardsSkill` (`project-config.json`) | `sda-dev` (from session context, passes `Standards skill:` in every delegation), `sda-coder`, `sda-refactor`, `sda-test-writer` (load the named skill), **sda-setup skill** (scaffolds default) | Configurable coding-standards skill; default `standards-compliance` (the literal name lives only in `project-config.json` + docs, never in `.agent.md` files) |
+| `sda-refactor` input contract | `sda-refactor` — its only reader | Scope is derived from the request or asked for, never assumed; no field waits on a caller-supplied file list. Widens past the subprojects the resolved files belong to only on explicit approval. The call shape lives in `description` + `argument-hint` — the only fields a parent model reads before invoking |
+| `### Verification commands` block in every result | `sda-refactor`, `sda-dev-quality` (emit the exact commands they ran) | Each result names the commands that produced its verdict, so a reader can re-run them |
+| `standardsSkill` (`project-config.json`) | `sda-refactor` (receives it via its config hook), **sda-setup skill** (scaffolds default), `read-config` scripts (inject it) | Configurable coding-standards skill; default `standards-compliance` (the literal name lives only in `project-config.json` + docs, never in `.agent.md` files) |
 | `qa-task.md` schema (`qa-task-schema.md`) | `sda-qa-task` (designs FRs), `sda-scribe` (writes — Mode 4), `sda-qa` (reads — sole input) | sda-qa-task designs the QA spec; scribe writes it; sda-qa verifies against it black-box |
-| `dev-report.md` schema (`dev-report-schema.md`) | the dev stage's implementation agent (provides facts), `sda-scribe` (writes), `workflow.ps1` / `workflow.sh` (it is the `dev` stage's artifact) | Orchestrator reports what was built; scribe formats it. The workflow layer never reads its content — only whether it exists |
+| `dev-report.md` schema (`dev-report-schema.md`) | the dev stage's implementation agent (writes it directly, per the schema), `workflow.ps1` / `workflow.sh` (it is the `dev` stage's artifact) | The implementation session reports what was built and formats it itself — it holds every fact at the end of the session and can already edit. The workflow layer never reads its content — only whether it exists |
 | `sda-scribe` Mode 4 content shape (`content` vs `changes`) | `sda-scribe`, its callers | Scribe applies the shape the caller passes; anchored deltas update an existing file, full content creates or rewrites one |
 | File-write mechanism (built-in tools only — no CLI or script) | `sda-scribe` (states the rule), `sda-ba` (writes `user-story.md`), `sda-qa` (writes `qa-report.md` + `evidence/`), `sda-workflow` (writes `issue.md` + `assets/`), `sda-diagram-writer` (file writer — rule not stated) | Every agent that writes files edits through the host's built-in tools so changes stay reviewable; a CLI or script write bypasses change tracking |
-| Required checks (tests, types, lint, format, build, pre-merge, data files) | `sda-dev` (lists them per phase), `sda-dev-quality` (runs them for a scope), `sda-test-writer`, `sda-coder`, `sda-refactor` (run the ones their unit needs) | Agents run the repo's own checks and report pass/fail; none receives a command string |
+| Required checks (tests, types, lint, format, build, pre-merge, data files) | the dev stage's implementation agent (runs them), `sda-dev-quality` (runs them for a scope), `sda-refactor` (runs the ones its change needs) | Agents run the repo's own checks and report pass/fail; none receives a command string |
 | `qa-report.md` format (in `sda-qa`) | `sda-qa` (writes and presents the report directly) | sda-qa posts the report link; no agent parses or acts on its findings |
 | Application-run commands | `sda-qa-task` (authors `## Setup` from the repo's context), `sda-qa` (starts each layer from `qa-task.md ## Setup`) | sda-qa starts each layer from the commands the spec carries; the fallback is the repo's own context |
 | `paths.issues` in `project-config.json` | `sda-qa-task` (designs standalone `qa-task.md`), `sda-scribe` (Mode 4 numbers + writes there), `sda-qa` (reads standalone specs, writes `qa-report.md` beside them) | Shared root for standalone QA work (no task); default `.sda/issues`. Spec + report co-locate in one `<NNN>-<slug>/` folder |
@@ -169,8 +163,8 @@ sda-dev ─delegates─▸ sda-dev-quality             per-scope quality gates (
 | Contract spec conventions | `sda-spec-guide` skill (owns the model, storage, metadata, and content rules), `sda-design` / `sda-docs-check` / `sda-qa-task` (load it), `sda-scribe` (writes spec files + manifest rows), **install-dev-suite** (installs it), rule 6 below (the cross-agent ownership map) | Spec conventions have one home each — artifact facts in the skill, who may write what in rule 6 |
 | `test-driven-design` skill | `sda-design` (loads it by name when the change alters observable behaviour; never restates it), **install-dev-suite** (installs it, both twins) | The method, the rules for what earns a pseudo-test, and the two-pseudo-tests-per-new-seam threshold live in the skill — the agent file carries only placement and the gate |
 | `design-partner` skill | `sda-design` (loads it at session start; never restates it), **install-dev-suite** (installs it, both twins) | The posture, ownership rule, option format, consistency and completeness standard, quality rules, altitude discipline, and round acceptance checklist live in the skill — the agent file carries only the SDA mapping |
-| App readme outline (`AGENTS.md`) | `sda-design` (owns content), `sda-scribe` (Mode 6 writes), `sda-ba` (requirements routing entries only — never the features list), `sda-dev` (routes `docs` units that touch it), `sda-docs-check` (verifies routing against reality) | Readmes are the routing map — the format comes from the `{docsSkill}` skill's readme outline; thin, no implementation detail; reference entries carry triggers; features listed in the features section |
-| Doc tree & per-subproject readmes | `sda-design` (owns placement), `sda-scribe` (Mode 6 writes), `sda-dev` (routes `docs` units), `sda-docs-check` (verifies) | Layout comes from what the repo declares; the `{docsSkill}` skill's default profile is the fallback when it declares nothing — never an imposed standard |
+| App readme outline (`AGENTS.md`) | `sda-design` (owns content), `sda-scribe` (Mode 6 writes), `sda-ba` (requirements routing entries only — never the features list), the dev stage's implementation agent (delegates entries that touch it), `sda-docs-check` (verifies routing against reality) | Readmes are the routing map — the format comes from the `{docsSkill}` skill's readme outline; thin, no implementation detail; reference entries carry triggers; features listed in the features section |
+| Doc tree & per-subproject readmes | `sda-design` (owns placement), `sda-scribe` (Mode 6 writes), the dev stage's implementation agent (delegates a mechanical doc change), `sda-docs-check` (verifies) | Layout comes from what the repo declares; the `{docsSkill}` skill's default profile is the fallback when it declares nothing — never an imposed standard |
 | Design topic files (`architecture.md`, `vocabulary.md`) | `sda-design` (dictates content), `sda-scribe` (Mode 6 writes) | Formats come from the `{docsSkill}` skill's architecture + vocabulary file rules |
 | `paths.specs` in `project-config.json` | `sda-design` (writes specs, reads manifest for affected specs), `sda-scribe` (writes spec files), `sda-docs-check` (resolves a spec path when verifying a spec) | All planning agents receive this from session context; default `.sda/specs` |
 | `workflow-schema.md` (workflow container + `workflow.json` shape) | `{workflow}` script (implements it — and verifies every container against it before reading state), `sda-ba` / `sda-design` / the dev stage's implementation agent (read state via the `sda-workflow-guide` skill), `sda-scribe` (Mode 8 — records the brief in the workflow's `escalations/` folder), **sda-workflow-guide skill** (ships the asset beside the script) | Folder naming, stage order, the `start` stage (skipped prefix), `notes[]` entry types, and the escalation brief's folder + `brief` field are the contract — a shape change breaks every reader of `list` / `read`, the scribe's Step 9, and every brief already on disk |
@@ -179,45 +173,37 @@ sda-dev ─delegates─▸ sda-dev-quality             per-scope quality gates (
 | Stage list + each stage's artifact (the machine itself) | Both twins (`workflow.ps1` / `workflow.sh`), `_twins.Tests.ps1` (a scenario per stage and gate), `workflow-schema.md` (documents it), `sda-workflow` (pipeline diagram, escalate reach, `gap=` reporting), the `sda-workflow-guide` skill (one card per role, encoding its gate) | One stage machine across the twins, the schema, the orchestrator, and the skill's cards. Each stage's artifact is one checked path — `user-story.md`, `design/design.md`, `dev-report.md` |
 | `manifest.md` format | `sda-design` (adds specs, reads for affected specs), `sda-scribe` (writes/updates rows), `sda-docs-check` (reads for verification) | Entry point for spec discovery; scribe maintains it |
 | `sda-design` diagram delegation format (`DIAGRAM` block) | `sda-diagram-writer` input contract | Subagent parses the exact DIAGRAM block format the orchestrator sends |
-| Shared constraint blocks (`File reading strategy`, `Decide once, act immediately` in `sda-dev` + the three subagents) | `sda-dev`, `sda-test-writer`, `sda-coder`, `sda-refactor` | Each block is duplicated verbatim in every file that carries it — editing one copy means editing every other copy |
 | A new `execute`-carrying agent, or a change to an agent's script allowlist | that agent's own terminal-scope bound (rule 15) — a `Terminal command scope` section or a bullet inside an existing constraint block — and `README.md`'s agent table when the tool list itself changes | An undeclared or unbounded runnable set lets the agent run arbitrary build/test commands; a bound that also forbids reading, listing, or searching blocks the only route into hidden folders |
 | `{workflow}` script boundary (read-only `list`/`current`/`read` + `escalate`/`resolve`/`advance`; `init` orchestrator-only) | `sda-workflow` (orchestrator — owns `init`, raises a user-requested escalation from any stage with an upstream, never `resolve`), `sda-workflow-guide` (the skill every role follows — ships the CLI table, the fixed paths, and the role cards), `sda-ba` / `sda-design` / the dev stage's implementation agent (raise, advance their own stage, or resolve per the skill), `sda-scribe` (Mode 8 writes the brief a raise requires), human (confirms every transition) | Producers never **structure** a workflow — `init` stays orchestrator-only and the script stays the sole writer of `workflow.json`. A producer advances its own stage, raises an escalation, or closes one only on the user's direct confirmation. In workflow mode a producer follows the skill, which first runs `current` and refuses to act when `stage=` is not its own. The orchestrator **names** producers and never invokes them. While an escalation is open, `advance` is refused; `escalate` is refused without an existing brief in the workflow's `escalations/` folder, so the evidence is written before the raise and the raise aborts if it is not. A standalone session never invokes the script |
 | `sda-workflow-guide` skill (the workflow layer) | `sda-ba` (in a container) / `sda-design` (always follow it), the dev stage's implementation agent (in a workflow session), `sda-workflow` (its orchestrator card), the stage-entry prompts (point at it), **install-dev-suite** (installs it, scripts and schemas included) | The workflow CLI table, the container layout and every artifact path inside it, the stage gate, the advance/escalate/resolve steps, the orchestrator's housekeeping steps, the state-script twins and both workflow schemas live here. Nothing about the workflow layer is a config key. A producer's file carries only its input contract — the workflow folder — the name of its own artifact, and escalation-evidence authoring |
 | `sda-workflow` agent + the `/sda.workflow.{init,status,advance,escalate}` prompts (orchestrator surface) | `sda-scribe` (Mode 8 writes the brief a raise requires), `commit` (a user-requested commit — links to the workflow's artifacts, which it reads), the start stage's owner — `sda-ba` / `sda-design` / the dev stage's implementation agent — (started by the human on the new container from its `issue.md`), `sda-ba` / `sda-design` / implementation agents (name `sda-workflow` when offering to create a container) | The prompts carry intent only and set `agent: "sda-workflow"`, so the agent's role and the skill's orchestrator card do the work — a prompt must **omit `tools:`**, which would otherwise run it in the default agent. The agent declares no `tools:` of its own, so it inherits every tool the host offers. The orchestrator never invokes a producer and never runs `resolve`; it delegates a commit to `commit` with links to the workflow's artifacts as the recorded intention, which the commit agent reads to ground the message |
 | `issue.md` (container entry artifact) | `sda-workflow` (writes it at `init`, plus `assets/`), `sda-ba` / `sda-design` / the dev stage's implementation agent (handed it by their stage-entry prompt), `workflow-schema.md` (container template lists it) | The stage owners' conversation starter: container name + the artifact paths + the issue in the user's words + links to any assets the user attached — an outline, not a requirements spec, and no design or implementation detail. **Not state** — the script never creates, reads, or checks it, so it is never a `gap=` and never blocks `advance`; absent on containers that predate it |
-| Stage-entry prompts (`/sda.workflow.story.issue`, `/sda.workflow.design.issue`, `/sda.workflow.dev.issue`) | `sda-ba` / `sda-design` / `sda-dev` (the `agent:` each one sets), `sda-workflow-guide` (the skill each prompt points the owner to), `sda-workflow` (names the start stage's prompt at `init`), `issue.md` (the artifact they hand the owner) | Each carries intent only and sets `agent:` to the stage's owner — a prompt must **omit `tools:`**. The dev prompt launches `sda-dev`, the `dev` stage's default; any implementation agent may run the stage. Each also declares workflow mode and points the owner at the `sda-workflow-guide` skill. Unlike the orchestrator's prompts these target producers, not `sda-workflow` |
+| Stage-entry prompts (`/sda.workflow.story.issue`, `/sda.workflow.design.issue`, `/sda.workflow.dev.issue`) | `sda-ba` / `sda-design` (the `agent:` each one sets), `sda-workflow-guide` (the skill each prompt points the owner to), `sda-workflow` (names the start stage's prompt at `init`), `issue.md` (the artifact they hand the owner) | Each carries intent only and sets `agent:` to the stage's owner — a prompt must **omit `tools:`**. The dev prompt sets no `agent:`: it runs in whatever session it is pasted into, so plain mode owns that stage. Each also declares workflow mode and points the owner at the `sda-workflow-guide` skill. Unlike the orchestrator's prompts these target producers, not `sda-workflow` |
 | `/sda.workflow.handle-escalation` prompt | `sda-ba` / `sda-design` / the dev stage's implementation agent (the escalated-to stage's session runs it), `sda-workflow-guide` (its Resolve steps carry the procedure) | A resolve trigger, not a stage entry: it sets no `agent:`, so it runs in whichever producer session is open, and the guide's Resolve steps — not the prompt — carry the procedure |
-| Question mechanics (`[ASK]` = short gates; elicitation = chat text with context + pros/cons) | `sda-dev`, `sda-qa-task`, `sda-qa`, `sda-ba`, `sda-design` | Shared interaction convention — changing the split in one agent must not diverge from the others. Escalation handling is a shared case of it: both ends discuss it with the user and act only on direct approval, and an escalation never transfers a decision the target stage's ownership rules reserve |
-| Standards compliance rules | `sda-dev`, `sda-test-writer`, `sda-coder`, `sda-refactor` | All code-producing agents enforce standards |
-| Unexpected-failure / troubleshooting handling | `sda-dev`, `sda-dev-quality` (never loads troubleshooting guidance) | Troubleshooting is a workflow decision — subagents stop and report; the orchestrator diagnoses and recovers |
-| Coding standards skill references | `sda-dev` | References coding standards for output |
-| Quality check gates (Phase 5) | `sda-dev-quality` | Phase 5 is a thin delegation in **global** mode; the quality agent owns gate execution, reporting, and flagging, and serves standalone **local** (target files) or **global** (whole areas) requests |
-| `sda-dev-quality` report format | `sda-dev` (Phase 5 result relay) | Orchestrator relays the quality report verbatim as the Phase 5 result |
-| `sda-dev` Flags processing (Phase 5) | `sda-coder`, `sda-test-writer` | Orchestrator routes quality flags to the correct subagent for fixes |
+| Question mechanics (`[ASK]` = short gates; elicitation = chat text with context + pros/cons) | `sda-qa-task`, `sda-qa`, `sda-ba`, `sda-design`, `sda-refactor` | Shared interaction convention — changing the split in one agent must not diverge from the others. Escalation handling is a shared case of it: both ends discuss it with the user and act only on direct approval, and an escalation never transfers a decision the target stage's ownership rules reserve |
+| Standards compliance rules | `sda-refactor` | All code-producing agents enforce standards |
+| Unexpected-failure / troubleshooting handling | `sda-refactor`, `sda-dev-quality` (never loads troubleshooting guidance) | Troubleshooting is the session's decision — subagents stop and report; the calling session diagnoses and recovers |
+| Quality check gates | `sda-dev-quality` | The quality agent owns gate execution, reporting, and flagging, and serves **local** (target files) or **global** (whole areas) requests |
 | `models` in `project-config.json` | `sda-setup` skill (asks user, normalizes, resolves, applies to agent frontmatter), `tools/sda/README.md` (the default map) | sda-setup resolves family names to versioned models and writes `model:` into every agent in `agents/` — the agent list is never enumerated here: it is whatever `agents/` holds |
-| `docs` unit type (sda-dev's route table) | `sda-dev` (routes to Phase 3·D; skips refactor + quality for it), `sda-scribe` (Mode 4 writes the files), `sda-docs-check` (targeted verification) | The only sanctioned path for mechanical doc changes made during implementation — including an anchored delta to an existing spec and its `manifest.md` row. It never creates a spec (`sda-design`'s deliverable) |
+| Mechanical doc change during implementation | the dev stage's implementation agent (delegates it), `sda-scribe` (Mode 6 writes the files), `sda-docs-check` (targeted verification) | The only sanctioned path for mechanical doc changes made during implementation — including an anchored delta to an existing spec and its `manifest.md` row. It never creates a spec (`sda-design`'s deliverable) |
 | Convention + ADR docs (`<subproject>/docs/conventions/`, `<subproject>/docs/adrs/`) | No config field — derived per subproject from the repo layout. `sda-design` (records + structures via sda-scribe Mode 5), `sda-scribe` (Mode 5 writes), `sda-docs-check` (verifies) | Conventions (how) live per subproject under `<subproject>/docs/conventions/`; ADRs (why) under `<subproject>/docs/adrs/` — feature-grouped (`shared/`, `<feature>/`) with descriptively-named files; one rule or one decision per file, routed by the feature's `index.md` |
 | Requirements tree (`requirements/<feature>/[<concern>/]<item>.md`) | No config field — resolved from the repo's AI readmes. `sda-ba` (owns content + FR/NFR ids), `sda-scribe` (Mode 6 writes), `sda-design` (reads for design scope), `sda-docs-check` (structure + NFR shape, via `check-tree`), `{docsSkill}` skill (schema) | Inventory of what is *specified* — no status field, no delivery link; an `index.md` at every level, max depth three, ids append-only |
 | `sda-ba` evidence and gate rules (requirements documentation only; design/delivery artifacts are not evidence; no implementation investigation; contradiction check; two checklists — DoR for stories, requirements conformance for doc changes; readme routing for reachability) | `README.md` (agent table + "Capture the requirement" prose), `sda-ba` (all sections) | The BA defines *what* and flags conflicts; implementation investigation belongs to DESIGN — a BA that reads the implementation duplicates the design stage and blurs the stage boundary |
 | `is-repo-ai-friendly` skill (the AI-friendliness artifact list + the model-free `check-links`) | `sda-docs-check` (loads for the list + link checks), `{docsSkill}` (loads for the list), **install-dev-suite** (installs it) | The single home of what makes a repo AI-friendly — the artifact list, name-free. No other file restates it |
 | `make-repo-ai-friendly` skill (docs-map schema, default tree profile, doc schemas, the model-bound `check-tree`) | `sda-design` (loads for the contract + schemas), `sda-scribe` (Mode 5/6 loads for formats), `sda-ba` (loads for the requirements structure + IDs), `sda-docs-check` (loads for verification), **install-dev-suite** (installs it), `read-config` (resolves `docsSkill`) | All consumers load it by name via `docsSkill`; the skill owns the schema formats and the **default profile** — a proposal, never an imposed tree |
-| `sda-docs-check` input (scope + expected structure) | `sda-design` (passes `full` + the repo's declared structure, else the default profile), `sda-dev` (passes `targeted` + the written file list) | Caller decides what to verify against; otherwise the repo's declaration, else the `{docsSkill}` skill's default profile |
-| `sda-docs-check` report findings | `sda-dev` (Phase 3·D: presents them and asks the user), `sda-design` (the design stage's advance gate needs the design folder reported clean, when verification is enabled) | Findings are a report, not a failure — routing them to troubleshooting guidance misreads the verifier's output |
+| `sda-docs-check` input (scope + expected structure) | `sda-design` (passes `full` + the repo's declared structure, else the default profile), the dev stage's implementation agent (passes `targeted` + the written file list) | Caller decides what to verify against; otherwise the repo's declaration, else the `{docsSkill}` skill's default profile |
+| `sda-docs-check` report findings | the dev stage's implementation agent (presents them and asks the user), `sda-design` (the design stage's advance gate needs the design folder reported clean, when verification is enabled) | Findings are a report, not a failure — routing them to troubleshooting guidance misreads the verifier's output |
 | `docsCheck.enabled` in `project-config.json` | `sda-docs-check` (reads it) | Turns docs verification off for a repo whose docs must not be maintained or verified. Default `true`; when false the agent reports `docs-check disabled` and runs nothing |
 | `README.md` | Keep consistent with all agent descriptions and workflow phases | User-facing docs must match agent behavior |
 
 ## Rules
 
-### 1. Orchestrator–Subagent Synchronization (highest priority)
+### 1. Implementation Is Plain Mode (highest priority)
 
-`sda-dev` owns the TDD workflow; `sda-test-writer`, `sda-coder`, and `sda-refactor` execute the phases it delegates. When changing workflow logic:
-
-- A RED-phase change in `sda-dev` must be reflected in `sda-test-writer`.
-- A GREEN-phase change in `sda-dev` must be reflected in `sda-coder`.
-- A REFACTOR-phase change in `sda-dev` must be reflected in `sda-refactor`.
-- A change in a subagent's contract must be reflected in the orchestrator's delegation templates.
-
-Before considering any workflow change complete, verify the orchestrator and subagents handle the same scenarios consistently.
+The `dev` stage has no custom implementation agent: plain mode implements from the design folder,
+with `sda-refactor` as its only subagent. `sda-dev`, `sda-coder`, and `sda-test-writer` are
+retired and stay in the installers' `RETIRED` lists — do not reintroduce them, and do not hand
+implementation to a custom agent.
 
 ### 2. Schema Changes Propagate Downstream
 
@@ -229,13 +215,12 @@ File schemas (`qa-task.md`, `dev-report.md`, `project-config.json`) are contract
 
 ### 3. Subagent Contract Stability
 
-`sda-test-writer`, `sda-coder`, and `sda-refactor` have explicit **input contracts** (the format `sda-dev` sends them). When changing delegation format:
+`sda-refactor`, `sda-scribe`, `sda-docs-check`, and `sda-diagram-writer` have explicit **input contracts** — each states what its caller may pass. A contract change is two edits:
 
-1. Update the orchestrator's delegation templates.
-2. Update the subagent's input contract section.
-3. Verify the subagent's workflow still produces the expected output format.
+1. The contract section in the subagent.
+2. Every caller's delegation — the SDA agents and the stage cards that name it.
 
-**Subagents are mechanical workers.** They make domain decisions *within* their assigned unit (how to implement, how to structure tests, which algorithm to use). They do **not** make workflow decisions. When something outside their scope fails (environment error, unexpected tool failure, missing input), they stop immediately and report — they do not troubleshoot, retry with alternatives, or improvise. Recovery is the orchestrator's responsibility.
+**Subagents are mechanical workers.** They make domain decisions *within* their assigned scope (how to implement, how to structure tests, which algorithm to use). They do **not** make workflow decisions. When something outside their scope fails (environment error, unexpected tool failure, missing input), they stop immediately and report — they do not troubleshoot, retry with alternatives, or improvise. Recovery is the calling session's responsibility.
 
 ### 4. Shared Constraint Blocks Are Duplicated
 
@@ -244,25 +229,24 @@ other copy.
 
 | Block | Files that carry it |
 |---|---|
-| `File reading strategy`, `Decide once, act immediately` | `sda-dev`, `sda-test-writer`, `sda-coder`, `sda-refactor` |
 | `Communication style — mandatory` | every agent except `sda-code-explore` and `sda-web-explore` |
-| `CLI invocation form` (rule 17) | `sda-dev`, `sda-dev-quality`, `sda-docs-check`, `sda-qa`, `sda-qa-task`, `sda-workflow-guide` skill |
+| `CLI invocation form` (rule 17) | `sda-dev-quality`, `sda-docs-check`, `sda-qa`, `sda-qa-task`, `sda-workflow-guide` skill |
 
 ### 5. Keep README.md in Sync
 
-The `README.md` in this folder documents the agent pipeline, setup steps, workflow phases, and configuration paths. When any of these change in the agent files, update `README.md` to match.
+The `README.md` in this folder documents the agent pipeline, setup steps, the dev stage, and configuration paths. When any of these change in the agent files, update `README.md` to match.
 
 ### 6. Contract Spec Ownership
 
 One spec file, one creator — the design stage. `sda-design` ends every session
 with a spec for every boundary the feature crosses: designed, or extracted
 from code that already exists. Implementation amends an existing spec only
-through a `docs` unit, and stops when a crossed boundary has none.
+through an anchored delta, and stops when a crossed boundary has none.
 
 | Agent | May | Must not |
 |---|---|---|
 | `sda-design` | create any spec, via `sda-scribe` (Mode 6) | — |
-| `sda-dev` | record an anchored delta into an existing spec via a `docs` unit; stop when a crossed boundary has none | create, delete, replace, or defer a spec |
+| the dev stage's implementation agent | record an anchored delta into an existing spec via `sda-scribe`; stop when a crossed boundary has none | create, delete, replace, or defer a spec |
 | `sda-scribe` | write the spec file and its manifest row | decide content |
 | `sda-docs-check` | verify a written spec | fix it |
 | `sda-qa-task` | read specs and the manifest | edit a spec |
@@ -374,4 +358,4 @@ standing form.
 
 - ✅ **Always do**: Propagate changes across connected agents, keep schemas consistent, update README.md.
 - ⚠️ **Ask first**: Changing a file schema, adding/removing an agent, restructuring the delegation model, changing the approval gate sequence.
-- 🚫 **Never do**: Change one branch without checking the other, modify subagent input contracts without updating the orchestrator, break the `dev-report.md` contract that the `dev` stage and its verification share, hard-code language-specific commands or framework names into agent or skill instructions.
+- 🚫 **Never do**: Change one branch without checking the other, modify a subagent input contract without updating every caller, break the `dev-report.md` contract that the `dev` stage and its verification share, hard-code language-specific commands or framework names into agent or skill instructions.

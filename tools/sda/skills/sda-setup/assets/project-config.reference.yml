@@ -29,8 +29,8 @@ scripts:
   # Bash:       .sda/scripts/qa/invoke-http.sh
   invokeHttp: .sda/scripts/qa/invoke-http.ps1
 
-# Name of the skill that carries coding standards. sda-dev, sda-coder,
-# sda-refactor, and sda-test-writer load it before writing code. Defaults to
+# Name of the skill that carries coding standards. Injected into
+# sda-refactor's session context by its config hook. Defaults to
 # standards-compliance if omitted.
 standardsSkill: standards-compliance
 
@@ -47,7 +47,7 @@ docsCheck:
 paths:
   # Root folder for specification files (OpenAPI, JSON Schema, etc.).
   # Defaults to .sda/specs if omitted.
-  # sda-scribe writes specs here: sda-design creates them, a `docs` unit
+  # sda-scribe writes specs here: sda-design creates them, implementation
   # amends one that exists. Read by sda-design and sda-qa-task.
   specs: .sda/specs
 

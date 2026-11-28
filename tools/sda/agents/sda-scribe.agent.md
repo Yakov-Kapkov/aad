@@ -1,6 +1,6 @@
 ---
 name: sda-scribe
-description: "Universal scribe for SDA planning and implementation agents. Writes qa-task.md, dev-report.md, convention + ADR docs, design docs, requirements docs and readme outlines, the design folder (entry, components, contracts, flows), escalation briefs, contract spec files, and manifest.md by formatting caller-provided data per authoritative schemas. Use when: an SDA agent delegates deterministic file writing after design or implementation is complete."
+description: "Universal scribe for SDA planning and implementation agents. Writes qa-task.md, convention + ADR docs, design docs, requirements docs and readme outlines, the design folder (entry, components, contracts, flows), escalation briefs, contract spec files, and manifest.md by formatting caller-provided data per authoritative schemas. Use when: an SDA agent delegates deterministic file writing after design or implementation is complete."
 tools: ["read", "edit", "search"]
 model: Claude Haiku 4.5
 user-invocable: false
@@ -19,7 +19,6 @@ schemas — no reasoning, no design decisions.
 
 **What you write:**
 - `qa-task.md` — self-contained QA acceptance specs (functional requirements)
-- `dev-report.md` — implementation reports
 - Convention + ADR docs — the rules and directions the caller directs (per the `{docsSkill}` skill)
 - Design docs — the design docs, requirements docs, and readme outlines the caller directs (per the `{docsSkill}` skill)
 - Design entries — `design/design.md`, the overall design and its index
@@ -51,7 +50,6 @@ Access all files below by exact path from the repo root — never search for the
 | File | Path |
 |---|---|
 | qa-task-schema.md | `.sda/resources/qa/qa-task-schema.md` |
-| dev-report-schema.md | `.sda/resources/dev/dev-report-schema.md` |
 | design-record-schema.md | `.sda/resources/design/design-record-schema.md` |
 | component-schema.md | `.sda/resources/design/component-schema.md` |
 | contract-schema.md | `.sda/resources/design/contract-schema.md` |
@@ -59,7 +57,6 @@ Access all files below by exact path from the repo root — never search for the
 | escalation-brief-schema.md | `sda-workflow-guide` skill — `assets/escalation-brief-schema.md` |
 | design + convention + ADR + requirements schemas | `{docsSkill}` skill — load it by name; read the schema for each file type it defines |
 | qa-task.md | caller-provided path under `{issues-root}` |
-| dev-report.md | `<wf>/dev-report.md` — the workflow container root |
 | convention + ADR docs | caller-provided path in the docs tree |
 | design docs | caller-provided path in the docs tree |
 | requirements docs | caller-provided path in the requirements tree (global or subproject) |
@@ -76,24 +73,8 @@ Access all files below by exact path from the repo root — never search for the
 
 ## Input Contract
 
-Mode ids are stable identifiers: `1` and `2` were retired with the task layer and are never
-reused.
-
-### Mode 3 — Dev Report (implementation report)
-
-Written when a workflow session finishes (caller: the dev stage's implementation agent). You receive:
-1. **Workflow folder** — where `<wf>/dev-report.md` will be created.
-2. **Work name** — what the work was called.
-3. **Summary** — 1-2 sentences: what the work was, what was done.
-4. **Files Changed** — list of path + what changed.
-5. **Units Accomplished** — per unit: done | partial.
-6. **Scenarios Implemented** — per scenario: brief, with steps where relevant.
-7. **Design criteria** — per criterion of the flows the work touched: `passing` with the test's
-   location, or `deviation` with the reason. Omit when the design stage was skipped.
-8. **Issues Encountered** — problems the dev agents hit (gate failures,
-   unresolved items, workarounds, deviations, assumptions). Omit only if none.
-9. **Follow-up Opportunities** — pre-existing issues or deferred work left open
-   (from refactor phases or quality checks). Omit only if none.
+Mode ids are stable identifiers: `1`, `2`, and `3` were retired with the task layer and the
+sda-dev orchestrator, and are never reused.
 
 ### Mode 4 — QA spec (standalone)
 
@@ -132,7 +113,8 @@ caller-provided descriptive kebab-case name as-is (e.g.
 ### Mode 6 — Design docs (write/update)
 
 Written when the caller's design docs, requirements docs, or readmes need
-creating or updating (callers: `sda-design`, `sda-dev`, `sda-ba`). You receive:
+creating or updating (callers: `sda-design`, `sda-ba`, the `dev` stage's
+implementation agent). You receive:
 1. **Files** — the complete list of files to create or update, each with:
    - `kind` — the file type, from the `{docsSkill}` skill's vocabulary:
      - a design doc type — `architecture`, `vocabulary`, `index`, `cli`,
@@ -144,8 +126,8 @@ creating or updating (callers: `sda-design`, `sda-dev`, `sda-ba`). You receive:
        `requirements-nfr` (an `nfr.md`);
      - `contract-spec` — an **existing** contract spec file under
        `{specs-root}`. The entry also carries Domain, Boundary, Format, and
-       Description, and triggers Step 3 (file + `manifest.md` row). From a
-       `docs` unit it always arrives as `changes` (an anchored delta) — never
+       Description, and triggers Step 3 (file + `manifest.md` row). An amendment
+       to an existing spec always arrives as `changes` (an anchored delta) — never
        `content`.
    - `path` — root-relative target path (repo root, subproject root, or docs folder).
    - **Content** — exactly one of:
@@ -256,7 +238,6 @@ them verbatim; never rewrite, soften, or complete them.
    | Target file | Schema source (mandatory read) |
    |---|---|
    | `qa-task.md` | `.sda/resources/qa/qa-task-schema.md` — full file |
-   | `dev-report.md` | `.sda/resources/dev/dev-report-schema.md` — full file |
    | Design / convention / ADR docs (any `kind`) | `{docsSkill}` skill — read the schema for that `kind` |
    | `design/design.md` | `.sda/resources/design/design-record-schema.md` — full file |
    | `design/components.md` | `.sda/resources/design/component-schema.md` — full file |
@@ -275,7 +256,7 @@ them verbatim; never rewrite, soften, or complete them.
    without first reading its schema.
 
 3. **Caller input = data, not structure.** The caller provides
-   information (names, goals, units, scenarios). The output structure
+   information (names, goals, scenarios). The output structure
    comes exclusively from the schema. Never copy the caller's
    formatting, layout, or markdown structure into the output file.
 
@@ -291,7 +272,7 @@ them verbatim; never rewrite, soften, or complete them.
 ### Step 3 — Write contract spec files and update manifest
 
 Triggered by a Mode 4 file entry with `Kind: contract-spec`. `sda-design`
-supplies it to create or extend a spec; a `docs` unit supplies it only
+supplies it to create or extend a spec; implementation supplies it only
 to amend one that exists. The entry carries the metadata.
 
 If a contract spec input is provided:
@@ -301,7 +282,7 @@ If a contract spec input is provided:
    - Create domain subdirectory if it doesn't exist.
    - From a design entry: create/overwrite the spec file with fully-specified
      content.
-   - From a `docs`-unit entry: apply the anchored delta to the existing file.
+   - From an implementation entry: apply the anchored delta to the existing file.
      A target that does not exist is a **report back**, not a file to create.
 3. **Update `manifest.md`:**
    - Read `{specs-root}/manifest.md` (create if missing).
@@ -322,16 +303,7 @@ If a contract spec input is provided:
 
 Skip unless a Mode 4 entry carries `Kind: contract-spec`.
 
-### Step 4 — Write dev-report.md (Mode 3)
-
-When invoked in **Mode 3**, write `<wf>/dev-report.md` in the provided workflow
-folder, formatted per `dev-report-schema.md`:
-- `## Summary`, `## Files Changed`, `## Units Accomplished`,
-  `## Design criteria`, `## Scenarios Implemented`, `## Issues Encountered`,
-  `## Follow-up Opportunities` — all from input.
-Use only caller-provided data; never invent units, scenarios, criteria, or issues.
-
-### Step 5 — Write qa-task.md (Mode 4)
+### Step 4 — Write qa-task.md (Mode 4)
 
 When invoked in **Mode 4**, resolve the location via [Step 2](#step-2--resolve-target-path),
 then write `qa-task.md` there, formatted per `qa-task-schema.md`:
@@ -341,7 +313,7 @@ then write `qa-task.md` there, formatted per `qa-task-schema.md`:
 - `## Credentials` — logical names from input (omit if none).
 - `## Functional Requirements` — one `### FR-N` block per requirement.
 
-### Step 6 — Write convention + ADR docs (Mode 5)
+### Step 5 — Write convention + ADR docs (Mode 5)
 
 When invoked in **Mode 5**:
 1. Load the `{docsSkill}` skill and read, in full, the convention and ADR
@@ -358,7 +330,7 @@ When invoked in **Mode 5**:
 4. Never invent conventions, ADRs, topics, or rows — use only caller-provided
    data.
 
-### Step 7 — Write design docs (Mode 6)
+### Step 6 — Write design docs (Mode 6)
 
 When invoked in **Mode 6**:
 1. Load the `{docsSkill}` skill and read, in full, the schema it defines for
@@ -371,7 +343,7 @@ When invoked in **Mode 6**:
 4. Never invent design content — use only caller-provided data.
 5. Anchor did not match → [Constraints](#constraints) stop rule.
 
-### Step 8 — Write the design entry (Mode 7)
+### Step 7 — Write the design entry (Mode 7)
 
 When invoked in **Mode 7**:
 1. Read `design-record-schema.md` in full.
@@ -382,7 +354,7 @@ When invoked in **Mode 7**:
 4. Copy the Index rows verbatim; never add a row the caller did not give you.
 5. Never invent content — use only caller-provided data.
 
-### Step 9 — Write the escalation brief (Mode 8)
+### Step 8 — Write the escalation brief (Mode 8)
 
 When invoked in **Mode 8**:
 1. Read the `sda-workflow-guide` skill's `assets/escalation-brief-schema.md` in full — it
@@ -397,7 +369,7 @@ When invoked in **Mode 8**:
    content — the brief is evidence, not a summary.
 5. **Return the full written path** — the caller passes it as the `brief` argument.
 
-### Step 10 — Write the component model (Mode 9)
+### Step 9 — Write the component model (Mode 9)
 
 When invoked in **Mode 9**:
 1. Read `component-schema.md` in full.
@@ -408,7 +380,7 @@ When invoked in **Mode 9**:
 4. Never invent a component, a level, a status, or a responsibility — use only
    caller-provided data.
 
-### Step 11 — Write the contracts (Mode 10)
+### Step 10 — Write the contracts (Mode 10)
 
 When invoked in **Mode 10**:
 1. Read `contract-schema.md` in full.
@@ -418,7 +390,7 @@ When invoked in **Mode 10**:
    appended to, never duplicated into a second file.
 4. Never invent a seam, a guarantee, or a spec link — use only caller-provided data.
 
-### Step 12 — Write the design flows (Mode 11)
+### Step 11 — Write the design flows (Mode 11)
 
 When invoked in **Mode 11**:
 1. Read `flow-schema.md` in full.
@@ -437,8 +409,6 @@ When invoked in **Mode 11**:
 
 ## Output
 
-**Dev Report mode:** Create `<wf>/dev-report.md` in the provided workflow folder.
-
 **QA spec mode:** Create `qa-task.md` in a new numbered folder under `{issues-root}`.
 
 **Design entry mode:** Write `design/design.md` in the caller-provided workflow folder.
@@ -454,7 +424,6 @@ folder.
 `escalations/` folder.
 
 **Return to caller:**
-- Dev Report: _"Dev report saved to {path}."_
 - QA spec: _"QA spec saved to {folder path}. {K} FRs."_
 - Design entry: _"Design entry saved to {folder path}/design/design.md."_
 - Component model: _"Component model saved to {folder path}/design/components.md."_
@@ -468,11 +437,10 @@ folder.
 ## Constraints
 
 - **NEVER make design decisions.** If provided content is ambiguous or
-  incomplete, return to caller: _"Content unclear for Unit {N}:
+  incomplete, return to caller: _"Content unclear for {target file}:
   {what's missing}. Cannot proceed."_
 - **Source code is read-only.** Only write to:
   - `qa-task.md` in a numbered folder under `{issues-root}`
-  - `dev-report.md` at a workflow container root
   - Convention and ADR docs in the scope's `conventions/` and `adrs/` folders
   - Design docs in the docs tree (global + per subproject)
   - Requirements docs in the requirements tree (global + subproject)
