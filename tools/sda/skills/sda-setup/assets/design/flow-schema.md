@@ -80,6 +80,8 @@ real tests during implementation, and nothing here is executed.
 - A `Path` naming a component the [component schema](component-schema.md) lacks is a gap —
   raise it, never add the row.
 - A pseudo-test body is the caller's, copied verbatim — never rewritten, softened, or completed.
+- Omit `flows/` when the change touches no observable behaviour; the record then carries no
+  acceptance criteria.
 
 ---
 
