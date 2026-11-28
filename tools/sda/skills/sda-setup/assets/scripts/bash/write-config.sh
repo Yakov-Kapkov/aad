@@ -73,6 +73,9 @@ for key in ("docsIntegrity", "readProjectTools", "taskState", "unitFileSize", "w
 # so a config that still carries them would keep a field nothing reads.
 config.get("paths", {}).pop("workflows", None)
 
+# Retired top-level keys — nothing reads them; standards are ambient.
+config.pop("standardsSkill", None)
+
 with open("$CONFIG_FILE", "w") as f:
     json.dump(config, f, indent=2)
 

@@ -30,10 +30,6 @@ Copy-Item "$scriptDir/ba/user-story-schema.md"            "$targetDir/resources/
 
 Copy-Item "$scriptDir/qa/qa.example.secrets.env"           "$targetDir/secrets/qa.example.secrets.env"
 
-# Copy read-config hook script
-New-Item -ItemType Directory -Force -Path "$targetDir/scripts" | Out-Null
-Copy-Item "$PSScriptRoot/read-config.ps1"              "$targetDir/scripts/read-config.ps1"
-
 # Copy QA credential scripts
 $qaSrc = Join-Path (Join-Path $scriptDir 'qa') 'powershell'
 New-Item -ItemType Directory -Force -Path "$targetDir/scripts/qa" | Out-Null
@@ -60,6 +56,8 @@ $legacyPaths = @(
     "$targetDir/scripts/read-project-tools.sh"         # command lookup retired
     "$targetDir/scripts/workflow"                      # the workflow script now ships in sda-workflow-guide
     "$targetDir/resources/workflow"                    # the workflow schemas now ship in sda-workflow-guide
+    "$targetDir/scripts/read-config.ps1"               # config hook retired — agents read project-config.json
+    "$targetDir/scripts/read-config.sh"                # config hook retired — agents read project-config.json
 )
 foreach ($legacy in $legacyPaths) {
     if (Test-Path $legacy) {

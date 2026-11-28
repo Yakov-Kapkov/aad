@@ -256,13 +256,13 @@ finds — it reports, and leaves routing to you.
 | `sda-scribe` | Universal scribe: writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract specs, manifest.md, and a mechanical doc change | Claude Haiku 4.5 | read, edit, search |
 | `sda-code-explore` | Fast read-only codebase exploration (invoked by sda-qa-task, sda-design, and implementation sessions) | Claude Haiku 4.5 | read, search |
 | `sda-web-explore` | Web research — fetches live API docs and library specs (invoked by sda-design) | Claude Haiku 4.5 | web |
-| `sda-refactor` | Behaviour-preserving refactor pass over a scope it resolves itself — named files, or the change set since a ref: deduplication, naming, structure, simplification. Works inside the subprojects the resolved files belong to; a duplication spanning two subprojects is proposed with its extraction, and applied only on explicit approval. Reverts any change that breaks a test. Call with paths, or a base ref; reports the scope it resolved. Named by the user, or picked up by an implementation session that needs a fresh context. | project config | read, edit, search, execute, askQuestions |
+| `sda-refactor` | Behaviour-preserving refactor pass over a scope it resolves itself — named files, or the change set since a ref: deduplication, naming, structure, simplification. Works inside the subprojects the resolved files belong to; a duplication spanning two subprojects is proposed with its extraction, and applied only on explicit approval. Reverts any change that breaks a test. Call with paths, or a base ref; reports the scope it resolved. Named by the user, or picked up by an implementation session that needs a fresh context. | Claude Sonnet 5 | read, edit, search, execute, askQuestions |
 | `sda-dev-quality` | Runs quality gates (types, lint, tests, coverage, build, pre-merge) in **local** (target files) or **global** (whole scope) mode. Check-and-report only — never fixes. Standalone, or on an implementation session's request. | Claude Haiku 4.5 | execute |
 | `sda-docs-check` | Verifies the docs tree (global + per-subproject) + convention/ADR-doc integrity + drift, the design folder's internal consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list) against reality. Full scope, or targeted on the files an implementation session just wrote. Check-and-report only — never fixes. Invoked by sda-design and by implementation sessions. | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-diagram-writer` | Renders Mermaid diagrams from structured `DIAGRAM` blocks into `.md` files, returning the written path. Invoked by sda-design. | Claude Sonnet 5 | edit |
 
 
-**Model configuration:** Implementation agents use models from `project-config.json`. Default: Claude Sonnet. Run sda-setup (or say "update sda") to resolve family names and apply to agent files. See [Model configuration](#model-configuration).
+**Model configuration:** Every agent ships its model in its own frontmatter. Override at install time with `-Models` (PowerShell) or `-m` (bash). See [Model configuration](#model-configuration).
 
 `sda-refactor` is implementation's only subagent: it resolves its own scope and needs no caller-supplied file list, so an implementation session hands it a refactor pass (or the user invokes it) with no orchestration in between. A mechanical doc change routes to `sda-scribe` (write) and then `sda-docs-check` (targeted verification).
 
@@ -326,14 +326,13 @@ Project-scaffolded resources are read from a `.sda/` folder in the project root 
 
 | Resource | Path |
 |---|---|
-| Project config | `.sda/project-config.json` |
+| Project config | `.sda/project-config.json` — every agent reads it by exact path; no injection hook |
 | Project config reference | `.sda/project-config.reference.yml` |
 | User Story schema | `.sda/resources/ba/user-story-schema.md` |
 | User Story | `.sda/workflows/<NNN>. <slug>/user-story.md` |
 | QA acceptance spec | `.sda/issues/<NNN>-<slug>/qa-task.md` |
 | QA report | `.sda/issues/<NNN>-<slug>/qa-report.md` |
 | QA credentials | `.sda/secrets/qa.secrets.env` (git-ignored) |
-| Config injection script | `.sda/scripts/read-config.ps1` or `.sda/scripts/read-config.sh` |
 | Design + convention + ADR + requirements schemas | `{docsSkill}` skill (`make-repo-ai-friendly`) — load it by name; `assets/schema-index.md` routes to the readme-outline, docs-index, architecture, vocabulary, requirements, convention, ADR, coding-standards, and docs-map schemas |
 | AI-friendliness artifact list + link checker | `is-repo-ai-friendly` skill — load it by name; `SKILL.md` holds the artifact list, and `assets/scripts/check-links.*` resolves links |
 | Design schemas | `.sda/resources/design/*.md` — one per document: the entry, the component model, the contracts, and the flow file |
@@ -360,49 +359,43 @@ Project-scaffolded resources are read from a `.sda/` folder in the project root 
 
 On macOS/Linux, `setup.sh` marks every `*.sh` it copies into `.sda/scripts/` executable, so every
 script run by path is invoked by its raw relative path — never
-with a `bash`/`sh`/`zsh` prefix. The exceptions: the per-agent frontmatter hooks, the installers,
-third-party executables, and the workflow state script — which ships inside the `sda-workflow-guide`
+with a `bash`/`sh`/`zsh` prefix. The exceptions: the installers, third-party executables, and the
+workflow state script — which ships inside the `sda-workflow-guide`
 skill and is therefore invoked by its absolute, quoted path.
 
 ### Model configuration
 
-The `models` section in `project-config.json` controls which AI model each agent uses. Keys match agent names directly. Specify model family names without version numbers.
+Every agent carries a `model:` line in its own frontmatter — that value is the default. `project-config.json` holds no model key. To install with different models, pass `agent=model` assignments, which the installer patches into the installed frontmatter:
 
-```json
-"models": {
-  "sda-workflow": "Claude Sonnet",
-  "sda-ba": "Claude Sonnet",
-  "sda-design": "Claude Sonnet",
-  "sda-qa-task": "Claude Sonnet",
-  "sda-scribe": "Claude Haiku",
-  "sda-code-explore": "Claude Haiku",
-  "sda-web-explore": "Claude Haiku",
-  "sda-diagram-writer": "Claude Sonnet",
-  "sda-qa": "Claude Sonnet",
-  "sda-refactor": "Claude Sonnet",
-  "sda-docs-check": "Claude Sonnet",
-  "sda-dev-quality": "Claude Haiku"
-}
+- **PowerShell:** `-Models 'sda-design=Claude Opus 4'` (repeatable)
+- **bash:** `-m "sda-design=Claude Opus 4"` (repeatable)
+
+Example:
+```powershell
+.\scripts\powershell\install-dev-suite.ps1 -Models 'sda-design=Claude Opus 4','sda-refactor=Claude Haiku 4.5'
+```
+```bash
+./scripts/bash/install-dev-suite.sh -m "sda-design=Claude Opus 4" -m "sda-refactor=Claude Haiku 4.5"
 ```
 
-| Key | Role | Default |
+Specify versioned model names — the installer writes the value verbatim, resolving nothing.
+
+| Agent | Role | Shipped model |
 |---|---|---|
-| `sda-workflow` | Workflow orchestrator: container position, next action, `init` (writes `issue.md`, `assets/`, and the per-stage nested sessions) / `escalate` / `commit` (`advance` on request) | `Claude Sonnet` |
-| `sda-ba` | Authors requirements documentation and User Stories | `Claude Sonnet` |
-| `sda-design` | System + feature design; owns the doc tree and readmes | `Claude Sonnet` |
-| `sda-qa-task` | Authors the black-box QA acceptance spec | `Claude Sonnet` |
-| `sda-scribe` | Universal scribe: qa-task.md, convention + ADR docs, design docs, contract specs, manifest.md | `Claude Haiku` |
-| `sda-code-explore` | Fast codebase exploration | `Claude Haiku` |
-| `sda-web-explore` | Web research — live API and library docs | `Claude Haiku` |
-| `sda-diagram-writer` | Renders Mermaid diagrams to `.md` files | `Claude Sonnet` |
-| `sda-qa` | Runtime acceptance QA | `Claude Sonnet` |
-| `sda-refactor` | Behaviour-preserving refactor pass, scope resolved by the agent | `Claude Sonnet` |
-| `sda-dev-quality` | Runs per-scope quality gates | `Claude Haiku` |
-| `sda-docs-check` | Verifies docs tree + convention/ADR docs + design-folder consistency + AI-readme routing | `Claude Sonnet` |
+| `sda-workflow` | Workflow orchestrator: container position, next action, `init` (writes `issue.md`, `assets/`, and the per-stage nested sessions) / `escalate` / `commit` (`advance` on request) | `Claude Sonnet 5` |
+| `sda-ba` | Authors requirements documentation and User Stories | `Claude Sonnet 5` |
+| `sda-design` | System + feature design; owns the doc tree and readmes | `Claude Sonnet 5` |
+| `sda-qa-task` | Authors the black-box QA acceptance spec | `Claude Sonnet 5` |
+| `sda-scribe` | Universal scribe: qa-task.md, convention + ADR docs, design docs, contract specs, manifest.md | `Claude Haiku 4.5` |
+| `sda-code-explore` | Fast codebase exploration | `Claude Haiku 4.5` |
+| `sda-web-explore` | Web research — live API and library docs | `Claude Haiku 4.5` |
+| `sda-diagram-writer` | Renders Mermaid diagrams to `.md` files | `Claude Sonnet 5` |
+| `sda-qa` | Runtime acceptance QA | `Claude Sonnet 5` |
+| `sda-refactor` | Behaviour-preserving refactor pass, scope resolved by the agent | `Claude Sonnet 5` |
+| `sda-dev-quality` | Runs per-scope quality gates | `Claude Haiku 4.5` |
+| `sda-docs-check` | Verifies docs tree + convention/ADR docs + design-folder consistency + AI-readme routing | `Claude Sonnet 5` |
 
-**Resolution:** `sda-setup` resolves family names to the latest available versioned model (e.g., `"Claude Sonnet"` → `"Claude Sonnet 5 (copilot)"`) and writes the result into each agent's `model:` frontmatter. Re-run sda-setup (or say "update sda") to pick up new model versions.
-
-If the `models` section is absent, the defaults from the table above are applied.
+**Resolution:** none. The shipped value is the frontmatter's own; an installer override replaces it verbatim. Re-run the installer with a different `-Models` / `-m` value to change it.
 
 ### Where checks come from
 
@@ -411,11 +404,10 @@ a check the repo does not provide is reported `❌ unable to verify`.
 
 ### project-config.json
 
-Written by the `sda-setup` skill. Stores project-level settings injected into each agent's session context at startup via the `SessionStart` hook (`read-config.ps1` / `read-config.sh`). Enable with VS Code setting `chat.useCustomAgentHooks: true`.
+Written by the `sda-setup` skill and read by each agent that needs a key, by exact path, before it resolves any path or skill name. Agent hooks are not used.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `standardsSkill` | `string` | `standards-compliance` | Name of the skill carrying coding standards. Injected into `sda-refactor`'s session context by its config hook before it writes code. |
 | `docsSkill` | `string` | `make-repo-ai-friendly` | Name of the skill carrying the docs-map schema, the default tree profile, and the doc schemas. Loaded by `sda-design`, `sda-scribe`, `sda-ba`, and `sda-docs-check`. |
 | `paths.specs` | `string` | `.sda/specs` | Root folder for specification files (OpenAPI, JSON Schema, etc.). Written by sda-scribe — `sda-design` creates specs, implementation amends an existing one. Read by sda-design, sda-qa-task, and sda-docs-check. |
 | `paths.issues` | `string` | `.sda/issues` | Root folder for QA specs: each `<NNN>-<slug>/` holds a `qa-task.md` authored by sda-qa-task and the `qa-report.md` written by sda-qa. |
@@ -435,7 +427,6 @@ Example:
   "scripts": {
     "loadQaSecrets": ".sda/scripts/qa/load-qa-secrets.ps1"
   },
-  "standardsSkill": "standards-compliance",
   "paths": {
     "specs": ".sda/specs",
     "issues": ".sda/issues",
@@ -446,7 +437,7 @@ Example:
 
 ### Standards files
 
-Injected into session context by `sda-refactor`'s config hook. Every rule is treated as mandatory; there are no optional guidelines.
+Coding standards apply to every change; every rule is mandatory, none optional. `sda-refactor` follows the repo's standards and reports a violation it finds in untouched code rather than fixing it.
 
 ---
 
@@ -488,6 +479,6 @@ container-consistency verification, and CLI misuse.
 - **One owner per planning artifact.** Story → `sda-ba`, design → `sda-design`, dev report → the implementation agent that ran the `dev` stage; every other agent is read-only on them. `workflow.json` is written by its script only — never hand-edited.
 - **One spec creator.** `sda-design` creates a spec for every boundary a feature crosses, before implementation begins; implementation may only amend an existing spec through an anchored delta, never create one. A missing spec hard-stops implementation.
 - **An undocumented command is reported `❌ unable to verify`.** Never invent a substitute.
-- **Standards are mandatory, always.** The `standardsSkill` skill is injected into `sda-refactor`'s session context before it writes — even for trivial fixes.
+- **Standards are mandatory, always.** `sda-refactor` follows the repo's coding standards before it writes — even for trivial fixes.
 - **Quality checks are non-negotiable.** After any code change, the repo's gates (tests, coverage, pre-merge, types, lint, full test suite) must run and pass before finishing — the implementation session runs them, and `sda-dev-quality` reports them on request.
 - **Complexity is proportional.** `sda-design` matches design depth to scope — no patterns, abstractions, or architectural discussions for small, single-file changes.

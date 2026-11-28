@@ -32,10 +32,6 @@ cp "$ASSETS_DIR/ba/user-story-schema.md"            "$TARGET_DIR/resources/ba/us
 
 cp "$ASSETS_DIR/qa/qa.example.secrets.env"           "$TARGET_DIR/secrets/qa.example.secrets.env"
 
-# Copy read-config hook script
-mkdir -p "$TARGET_DIR/scripts"
-cp "$SCRIPT_DIR/read-config.sh"                      "$TARGET_DIR/scripts/read-config.sh"
-
 # Copy QA credential scripts
 QA_SRC="$ASSETS_DIR/qa/bash"
 mkdir -p "$TARGET_DIR/scripts/qa"
@@ -66,6 +62,8 @@ LEGACY_PATHS=(
   "$TARGET_DIR/scripts/read-project-tools.sh"            # command lookup retired
   "$TARGET_DIR/scripts/workflow"                         # the workflow script now ships in sda-workflow-guide
   "$TARGET_DIR/resources/workflow"                       # the workflow schemas now ship in sda-workflow-guide
+  "$TARGET_DIR/scripts/read-config.sh"                   # config hook retired — agents read project-config.json
+  "$TARGET_DIR/scripts/read-config.ps1"                  # config hook retired — agents read project-config.json
 )
 for legacy in "${LEGACY_PATHS[@]}"; do
   if [ -e "$legacy" ]; then

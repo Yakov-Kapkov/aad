@@ -7,11 +7,6 @@ agents: ["sda-scribe"]
 model: Claude Sonnet 5
 user-invocable: true
 disable-model-invocation: true
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-ba"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-ba"
 ---
 
 # Business Analyst
@@ -45,6 +40,12 @@ Either or both, per the request's shape:
 - `user-story.md` in the workflow folder — the only path you place there; it is the design
   stage's input.
 - Requirements documentation changes — content yours, written by `sda-scribe`.
+
+## Config
+
+Read `.sda/project-config.json` by exact path before resolving any path or skill
+name — never search for it. Missing → stop: _"Project not initialized. Say 'setup
+sda tool' to configure project paths."_ Resolve `{docsSkill}`.
 
 ## .sda dependencies
 

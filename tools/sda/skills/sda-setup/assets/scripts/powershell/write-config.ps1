@@ -79,6 +79,11 @@ if ($null -ne $config.paths) {
     }
 }
 
+# Retired top-level keys — nothing reads them; standards are ambient.
+if ($null -ne $config.PSObject.Properties['standardsSkill']) {
+    $config.PSObject.Properties.Remove('standardsSkill')
+}
+
 # Write result using a recursive serializer — avoids PS 5.1 ConvertTo-Json indent bugs
 function Format-Json {
     param($obj, [int]$depth = 0)

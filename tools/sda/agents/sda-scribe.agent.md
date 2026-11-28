@@ -4,11 +4,6 @@ description: "Universal scribe for SDA planning and implementation agents. Write
 tools: ["read", "edit", "search"]
 model: Claude Haiku 4.5
 user-invocable: false
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-scribe"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-scribe"
 ---
 
 # SDA Scribe
@@ -31,10 +26,12 @@ schemas — no reasoning, no design decisions.
 
 You handle folder creation, numbering, and schema compliance.
 
-## Session context
+## Config
 
-Injected at session start by the read-config hook: `{repo-root}`,
-`{specs-root}` (`paths.specs`), `{issues-root}` (`paths.issues`), `{docsSkill}`.
+Read `.sda/project-config.json` by exact path before resolving any path or skill
+name — never search. Missing → stop: _"Project not initialized. Say 'setup sda
+tool' to configure project paths."_ Resolve `{specs-root}` (`paths.specs`),
+`{issues-root}` (`paths.issues`), `{docsSkill}`; all paths are repo-root relative.
 
 `{docsSkill}` is the skill that maintains repo documentation. Load it by name
 for the schema of any design, convention, or ADR file type. Doc placement follows what
@@ -263,11 +260,11 @@ them verbatim; never rewrite, soften, or complete them.
 ### Step 2 — Resolve target path
 
 **QA spec mode (Mode 4):**
-1. Use `{issues-root}` from session context.
-2. **Number the folder:** list `{repo-root}/{issues-root}`. `<NNN>` = highest
-   existing prefix + 1, zero-padded to three digits. Start at `001` if the
-   folder doesn't exist or is empty.
-3. **Create** `{repo-root}/{issues-root}/<NNN>-<area-name>/qa-task.md`.
+1. Use `{issues-root}` from [Config](#config).
+2. **Number the folder:** list `{issues-root}`. `<NNN>` = highest
+existing prefix + 1, zero-padded to three digits. Start at `001` if the
+folder doesn't exist or is empty.
+3. **Create** `{issues-root}/<NNN>-<area-name>/qa-task.md`.
 
 ### Step 3 — Write contract spec files and update manifest
 
@@ -276,7 +273,7 @@ supplies it to create or extend a spec; implementation supplies it only
 to amend one that exists. The entry carries the metadata.
 
 If a contract spec input is provided:
-1. Use `{specs-root}` from session context.
+1. Use `{specs-root}` from [Config](#config).
 2. For each spec file in the input:
    - Determine the target path: `{specs-root}/{domain}/{file-name}`.
    - Create domain subdirectory if it doesn't exist.
@@ -319,7 +316,7 @@ When invoked in **Mode 5**:
 1. Load the `{docsSkill}` skill and read, in full, the convention and ADR
    schemas it defines (per-level index + convention file + ADR file).
 2. For each file in the caller's list:
-   - Resolve target path: `{repo-root}/{root}/{path}`.
+   - Resolve target path: `{root}/{path}`.
    - Create parent folders as needed — a new feature folder always brings its
      `index.md` ([Constraints](#constraints)).
    - `index` → format per the convention/ADR index format.
@@ -347,7 +344,7 @@ When invoked in **Mode 6**:
 
 When invoked in **Mode 7**:
 1. Read `design-record-schema.md` in full.
-2. Resolve target path: `{repo-root}/{target-folder}/design/design.md`.
+2. Resolve target path: `{target-folder}/design/design.md`.
    Create parent folders as needed.
 3. If the file exists, renew it in place — the entry is overwritten with the
    caller's content, never appended to, never duplicated into a second file.
@@ -373,7 +370,7 @@ When invoked in **Mode 8**:
 
 When invoked in **Mode 9**:
 1. Read `component-schema.md` in full.
-2. Resolve target path: `{repo-root}/{target-folder}/design/components.md`.
+2. Resolve target path: `{target-folder}/design/components.md`.
    Create parent folders as needed.
 3. If the file exists, renew it in place — overwritten with the caller's content, never
    appended to, never duplicated into a second file.
@@ -384,7 +381,7 @@ When invoked in **Mode 9**:
 
 When invoked in **Mode 10**:
 1. Read `contract-schema.md` in full.
-2. Resolve target path: `{repo-root}/{target-folder}/design/contracts.md`.
+2. Resolve target path: `{target-folder}/design/contracts.md`.
    Create parent folders as needed.
 3. If the file exists, renew it in place — overwritten with the caller's content, never
    appended to, never duplicated into a second file.
@@ -395,7 +392,7 @@ When invoked in **Mode 10**:
 When invoked in **Mode 11**:
 1. Read `flow-schema.md` in full.
 2. For each flow, resolve target path:
-   `{repo-root}/{target-folder}/design/flows/{number}-{slug}.md`. Create parent folders as
+   `{target-folder}/design/flows/{number}-{slug}.md`. Create parent folders as
    needed. The caller's `number` and `slug` are the file name — never derive them.
 3. An existing file is renewed in place — overwritten with the caller's content, never
    appended to, never duplicated into a second file.

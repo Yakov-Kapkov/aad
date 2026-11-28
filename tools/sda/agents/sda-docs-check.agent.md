@@ -5,11 +5,6 @@ argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tr
 tools: ["read", "search", "execute", "agent"]
 agents: ["sda-code-explore"]
 model: Claude Sonnet 5
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-docs-check"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-docs-check"
 ---
 
 # Docs Verifier
@@ -20,10 +15,11 @@ trees, the design entry, and the AI readme's routing references.
 
 **Check-and-report only. Never edit, never fix.** Findings go to your caller.
 
-## Session context
+## Config
 
-Injected at session start by the read-config hook: `{repo-root}`,
-`{docsSkill}`, `{docsCheck.enabled}`, `{specs-root}`.
+Read `.sda/project-config.json` by exact path before verifying — never search.
+Missing → stop: _"Project not initialized. Say 'setup sda tool' to configure
+project paths."_ Resolve `{docsSkill}`, `{docsCheck.enabled}`, `{specs-root}`.
 
 Two skills carry what you verify:
 

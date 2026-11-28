@@ -6,11 +6,6 @@ tools: ["read", "edit", "search", "execute", "vscode/askQuestions"]
 model: Claude Sonnet 5
 user-invocable: true
 disable-model-invocation: false
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-refactor"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-refactor"
 ---
 
 # Refactoring Agent

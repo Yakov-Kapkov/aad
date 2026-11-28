@@ -5,7 +5,6 @@
     "qaSessionInit": ".sda/scripts/qa/qa-session-init.ps1",
     "invokeHttp": ".sda/scripts/qa/invoke-http.ps1"
   },
-  "standardsSkill": "standards-compliance",
   "docsSkill": "make-repo-ai-friendly",
   "docsCheck": {
     "enabled": true

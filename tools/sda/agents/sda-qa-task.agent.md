@@ -7,11 +7,6 @@ agents: ["sda-scribe", "sda-code-explore"]
 model: Claude Sonnet 5
 user-invocable: true
 disable-model-invocation: true
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-qa-task"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-qa-task"
 ---
 
 # QA Task Designer
@@ -84,7 +79,7 @@ Access all files below by exact path from the repo root — never search for the
 - ✅ `.sda/scripts/list-qa-secrets.ps1`
 - ❌ `& '.sda/scripts/list-qa-secrets.ps1'`
 
-| Placeholder | Session context key |
+| Placeholder | `project-config.json` key |
 |---|---|
 | `{list-qa-secrets}` | `scripts.listQaSecrets` |
 
@@ -147,8 +142,9 @@ After the user answers, continue with the branch for their choice.
 ## Workflow Pipeline
 
 **Init check — mandatory blocking gate:** Complete steps 1–3 in order before any tool read, CLI call, sub-agent delegation, or FR shaping. No exceptions.
-1. **Resolve and hold for the session** (from session context; use defaults for any absent value):
-   - `repoRoot` → `{repo-root}`
+1. **Read `.sda/project-config.json` by exact path** — never search. Missing →
+   stop: _"Project not initialized. Say 'setup sda tool' to configure project
+   paths."_ Then resolve and hold for the session:
    - `paths.issues` → `{issues-root}`
    - `paths.specs` → `{specs-root}`
    - `scripts.listQaSecrets` → `{list-qa-secrets}`
@@ -159,7 +155,7 @@ After the user answers, continue with the branch for their choice.
    described and the repo's own context — each layer's start command, URL, and
    health check come from that context when you author `## Setup`.
 
-All paths are relative to `{repo-root}`. Access them as `{repo-root}/{path}`.
+All paths below are relative to the repo root.
 
 ### Auth Discovery — before mode detection
 
@@ -337,7 +333,7 @@ delegate an FR set with an open gap.
 ### Delegation
 
 Invoke `sda-scribe` (Mode 4). Provide:
-- **Destination** — `{repo-root}` + **area name** (kebab-case).
+- **Destination** — the repo root + **area name** (kebab-case).
 - **QA Task** — for each FR: precondition (credentials by logical name — never
   values; browser FRs include the full login flow per
   [Browser auth flow](#fr-self-check--pre-delegation-gate)),

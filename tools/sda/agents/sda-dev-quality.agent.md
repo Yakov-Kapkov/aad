@@ -6,11 +6,6 @@ tools: ["execute"]
 model: Claude Haiku 4.5
 user-invocable: true
 disable-model-invocation: false
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-dev-quality"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-dev-quality"
 ---
 
 # Quality Check Runner

@@ -29,11 +29,6 @@ scripts:
   # Bash:       .sda/scripts/qa/invoke-http.sh
   invokeHttp: .sda/scripts/qa/invoke-http.ps1
 
-# Name of the skill that carries coding standards. Injected into
-# sda-refactor's session context by its config hook. Defaults to
-# standards-compliance if omitted.
-standardsSkill: standards-compliance
-
 # Name of the skill that carries the docs contract and the doc schemas.
 # sda-design, sda-scribe, sda-ba, and sda-docs-check load it by name. Defaults
 # to make-repo-ai-friendly if omitted; replaceable with a repo's own provider.

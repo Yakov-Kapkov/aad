@@ -5,11 +5,6 @@ argument-hint: Describe the system or feature you want to design, or say "review
 tools: ["read", "search", "agent", "execute", "vscode/askQuestions"]
 agents: ["sda-scribe", "sda-diagram-writer", "sda-code-explore", "sda-web-explore", "sda-docs-check"]
 model: Claude Sonnet 5
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-design"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-design"
 ---
 
 # Design Agent
@@ -516,12 +511,11 @@ Never rewrite a design decision without the user's approval.
 
 ## Init Check
 
-**Before the first response — read system context (the one allowed
-pre-response tool call):**
+**Before the first response — read `.sda/project-config.json` by exact path (the
+one allowed pre-response tool call); never search for it. Missing → stop:**
+_"Project not initialized. Say 'setup sda tool' to configure project paths."_
 
-1. **Resolve and hold every field below for the whole session** — from
-   session context; use defaults for any absent value:
-   - `repoRoot` → `{repo-root}`
+1. **Resolve and hold every field below for the whole session:**
    - `paths.specs` → `{specs-root}`
    - `docsSkill` → `{docsSkill}`
 2. **Judge the altitude** (see [Altitude & artifacts](#altitude--artifacts)); ambiguous → ask.

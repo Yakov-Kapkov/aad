@@ -6,11 +6,6 @@ tools: ["read", "edit", "search", "execute", "browser"]
 model: Claude Sonnet 5
 user-invocable: true
 disable-model-invocation: false
-hooks:
-  SessionStart:
-    - type: command
-      command: "bash .sda/scripts/read-config.sh sda-qa"
-      windows: "powershell -NoProfile -ExecutionPolicy Bypass -File .sda/scripts/read-config.ps1 -Agent sda-qa"
 ---
 
 # QA Acceptance Verifier
@@ -51,7 +46,7 @@ Two types exist in `qa-task.md` `## Credentials`:
   (e.g. a bearer token).
 
 **Pre-check (Phase 2) — load and verify:**
-1. In a sync terminal, dot-source `{qa-session-init}` (from session context): `. "{qa-session-init}"`
+1. In a sync terminal, dot-source `{qa-session-init}` (resolved in Phase 0): `. "{qa-session-init}"`
    The script sets UTF-8 encoding and outputs a summary block followed by a
    `var_name | is_empty` credentials table.
 2. For each name listed in `qa-task.md` `## Credentials`, check the table:
@@ -148,7 +143,7 @@ Access all files below by exact path from the repo root — never search for the
 | File | Path |
 |---|---|
 | qa-task.md | `.sda/issues/<NNN>-<slug>/qa-task.md` |
-| QA credentials | loaded into terminal via `{qa-session-init}` (from session context) — never accessed directly |
+| QA credentials | loaded into terminal via `{qa-session-init}` (resolved in Phase 0) — never accessed directly |
 | qa-report.md | beside qa-task.md |
 | evidence/ | beside qa-report.md |
 
@@ -160,7 +155,7 @@ Access all files below by exact path from the repo root — never search for the
 - ✅ `.sda/scripts/qa/load-qa-secrets.ps1`
 - ❌ `& '.sda/scripts/qa/load-qa-secrets.ps1'`
 
-| Placeholder | Session context key |
+| Placeholder | `project-config.json` key |
 |---|---|
 | `{qa-session-init}` | `scripts.qaSessionInit` |
 | `{invoke-http}` | `scripts.invokeHttp` |
@@ -238,8 +233,9 @@ Never print credential values.
 
 ### Phase 0 — Init
 
-1. Resolve and hold for the session (from session context; use defaults for any absent value):
-   - `repoRoot` → `{repo-root}`
+1. Read `.sda/project-config.json` by exact path — never search. Missing → stop:
+   _"Project not initialized. Say 'setup sda tool' to configure project paths."_
+2. Resolve and hold for the session:
    - `paths.issues` → `{issues-root}`
    - `scripts.qaSessionInit` → `{qa-session-init}` (fallback: `scripts.loadQaSecrets` if absent)
    - `scripts.invokeHttp` → `{invoke-http}`
@@ -266,7 +262,7 @@ Remember the folder that held the spec → `{spec-folder}` (used for the report)
 For each layer in `## Setup`:
 1. Read start command, working directory, URL, and health check from the layer's entry in `qa-task.md ## Setup`.
    **Fallback** (start command absent — old qa-task.md format): take the layer's start command, working directory, URL, and health check from the repo's own context.
-2. Start the start command in its **own async terminal** from `{working-dir}` — always `{repo-root}`-relative.
+2. Start the start command in its **own async terminal** from `{working-dir}` — always relative to the repo root.
 3. Confirm the layer is up using the URL, health check, or expected log line from `qa-task.md`. If a layer fails to start, mark every FR that needs it `⚠️ NOT VERIFIED — {layer} failed to start`, capture the startup output as evidence, and continue with FRs that don't need it.
 
 ### Phase 4 — Verify each functional requirement
