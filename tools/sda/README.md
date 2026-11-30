@@ -22,8 +22,9 @@ supporting skills — [**CLI Tool Scan**](../../skills/cli-tool-scan/),
 [**Standards Compliance**](../../skills/standards-compliance/),
 [**Troubleshooting**](../../skills/troubleshooting/),
 [**Software Design Best Practices**](../../skills/software-design-best-practices/),
-[**Is Repo AI-Friendly**](../../skills/is-repo-ai-friendly/), and
-[**Make Repo AI-Friendly**](../../skills/make-repo-ai-friendly/) — into your `.copilot` user folder.
+[**Is Repo AI-Friendly**](../../skills/is-repo-ai-friendly/),
+[**Make Repo AI-Friendly**](../../skills/make-repo-ai-friendly/), and
+[**Behavioural Tests**](../../skills/behavioural-tests/) — into your `.copilot` user folder.
 
 | OS | Default install location |
 |---|---|
@@ -171,8 +172,10 @@ Fix the bug where createOrder throws when quantity is 0.
 
 The `dev` stage needs no custom agent. The design folder carries the acceptance criteria — every
 flow's pseudo-tests — so a plain session implements against them, loads the coding-standards
-skill, runs the repo's own checks, and writes `dev-report.md` itself, with each criterion marked
-passing or named as a deviation. The container advances to `ready` only once that report exists.
+skill and `behavioural-tests` (what a test may assert), runs the repo's own checks, and writes
+`dev-report.md` itself, with each criterion marked passing or named as a deviation. Every test
+traces to a pseudo-test; a behaviour no pseudo-test states is a question for the design, never a
+silent test. The container advances to `ready` only once that report exists.
 Any implementation agent may run the stage instead; `/sda.workflow.dev.issue` sets no agent, so it
 runs in whichever session pastes it.
 
@@ -203,7 +206,7 @@ One agent, any altitude — judged from what is being discussed:
   file for every boundary the feature crosses, and records the design in the workflow's
   `design/` folder.
 
-`sda-design` is conversational. It pressure-tests the design **you** propose rather than authoring it — describe the area you're tackling, defend your direction against its push-back on complexity and risk, and iterate together before committing. A behaviour-changing design fills that folder: **`components.md`** — the components, their levels, and whether each is new or existing, the vocabulary the flows are written in; **`contracts.md`** — the seams between them, each with its spec; and **`flows/`** — one file per flow, holding its trigger, the components it crosses, its terminal and failure outcomes, with the pseudo-tests that pin each, written in the subproject's own language with the noise removed. The flows are the feature's acceptance criteria: the implementation stage turns every pseudo-test into a runnable test, and the change is done when all of them pass. At the end of every session it writes the folder's entry, **`design/design.md`** — the overall design, the settled constraints, the acceptance criteria, and an index linking every other file — so the next agent reads a compact map instead of the full conversation.
+`sda-design` is conversational. It pressure-tests the design **you** propose rather than authoring it — describe the area you're tackling, defend your direction against its push-back on complexity and risk, and iterate together before committing. A behaviour-changing design fills that folder: **`components.md`** — the components, their levels, and whether each is new or existing, the vocabulary the flows are written in; **`contracts.md`** — the seams between them, each with its spec; and **`flows/`** — one file per flow, holding its trigger, the components it crosses, its terminal and failure outcomes, with the pseudo-tests that pin each, written in the subproject's own language with the noise removed. The flows are the feature's acceptance criteria: the implementation stage turns every pseudo-test into a runnable test, and the change is done when all of them pass. Before the entry is written, the flows are verified — `sda-design-verify` judges each flow file against the flow schema, each pseudo-test against the `behavioural-tests` rules, and a preserved flow against the code; blockers go back to `sda-design`, advice goes to you as a decision. Cross-file consistency — names against `components.md`, outcome counts, criterion ids — is `sda-docs-check`'s. At the end of every session it writes the folder's entry, **`design/design.md`** — the overall design, the settled constraints, the acceptance criteria, and an index linking every other file — so the next agent reads a compact map instead of the full conversation.
 
 ### Author the QA acceptance spec — `sda-qa-task`
 
@@ -260,15 +263,16 @@ finds — it reports, and leaves routing to you.
 | `sda-dev-quality` | Runs quality gates (types, lint, tests, coverage, build, pre-merge) in **local** (target files) or **global** (whole scope) mode. Check-and-report only — never fixes. Standalone, or on an implementation session's request. | Claude Haiku 4.5 | execute |
 | `sda-docs-check` | Verifies the docs tree (global + per-subproject) + convention/ADR-doc integrity + drift, the design folder's internal consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list) against reality. Full scope, or targeted on the files an implementation session just wrote. Check-and-report only — never fixes. Invoked by sda-design and by implementation sessions. | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-diagram-writer` | Renders Mermaid diagrams from structured `DIAGRAM` blocks into `.md` files, returning the written path. Invoked by sda-design. | Claude Sonnet 5 | edit |
+| `sda-design-verify` | Verifies each flow file against the flow schema and each pseudo-test against the behavioural-test rules, and a preserved flow against the code. Check-and-report only — never fixes. Invoked only by sda-design. | Claude Sonnet 5 | read, search, agent |
 
 
 **Model configuration:** Every agent ships its model in its own frontmatter. Override at install time with `-Models` (PowerShell) or `-m` (bash). See [Model configuration](#model-configuration).
 
 `sda-refactor` is implementation's only subagent: it resolves its own scope and needs no caller-supplied file list, so an implementation session hands it a refactor pass (or the user invokes it) with no orchestration in between. A mechanical doc change routes to `sda-scribe` (write) and then `sda-docs-check` (targeted verification).
 
-`sda-scribe` is the universal scribe for SDA planning and implementation agents — it writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract spec files, and manifest.md. It exists for callers that cannot write themselves (`sda-design`, `sda-qa-task`) or that face a schema-heavy format. It uses Haiku for cost efficiency since it performs no reasoning — only schema formatting and file I/O. `sda-code-explore` is invoked by `sda-qa-task`, `sda-design`, and implementation sessions for codebase research — also Haiku, since it only reads and reports. `sda-web-explore` is invoked by `sda-design` for live web/API research when documentation may have changed.
+`sda-scribe` is the universal scribe for SDA planning and implementation agents — it writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract spec files, and manifest.md. It exists for callers that cannot write themselves (`sda-design`, `sda-qa-task`) or that face a schema-heavy format. It uses Haiku for cost efficiency since it performs no reasoning — only schema formatting and file I/O. `sda-code-explore` is invoked by `sda-qa-task`, `sda-design`, and implementation sessions for codebase research — also Haiku, since it only reads and reports. `sda-web-explore` is invoked by `sda-design` for live web/API research when documentation may have changed. `sda-design-verify` is invoked by `sda-design` once the flows are written: it reads each flow file, applies the flow schema and the `behavioural-tests` rules, checks a preserved flow against the code, and reports — the design agent keeps ownership of every fix.
 
-All pipeline agents are user-invokable and used as needed; `sda-refactor` is also model-invokable, so an implementation session can pick it up without the user naming it.
+All pipeline agents are user-invokable and used as needed; `sda-refactor` is also model-invokable, so an implementation session can pick it up without the user naming it. `sda-design-verify` is the exception — subagent-only, invoked by `sda-design` and by nothing else, so a design is verified by a context that did not write it.
 
 ### Skills
 
@@ -279,6 +283,7 @@ All pipeline agents are user-invokable and used as needed; `sda-refactor` is als
 | `sda-spec-guide` | Contract spec conventions — the spec model, storage layout, metadata, and content rules |
 | `design-partner` | The pressure-testing posture — ownership, option format, consistency and completeness checks, the risk classes each flow is attacked against, quality rules, altitude discipline, and a per-round acceptance checklist. Loaded by `sda-design`; usable without SDA |
 | `test-driven-design` | The design method — the participant vocabulary, how flows are cut and grouped, the pseudo-tests a behaviour change needs, and what earns one. Loaded by `sda-design` |
+| `behavioural-tests` | What a test may assert, name, and expect — black-box participants, one outcome per test, expected values from the design. Loaded wherever a pseudo-test or a runnable test is written; reusable outside SDA |
 
 ### Prompts
 
@@ -394,6 +399,7 @@ Specify versioned model names — the installer writes the value verbatim, resol
 | `sda-refactor` | Behaviour-preserving refactor pass, scope resolved by the agent | `Claude Sonnet 5` |
 | `sda-dev-quality` | Runs per-scope quality gates | `Claude Haiku 4.5` |
 | `sda-docs-check` | Verifies docs tree + convention/ADR docs + design-folder consistency + AI-readme routing | `Claude Sonnet 5` |
+| `sda-design-verify` | Verifies the flows against the flow schema and the behavioural-test rules, and preserved flows against the code | `Claude Sonnet 5` |
 
 **Resolution:** none. The shipped value is the frontmatter's own; an installer override replaces it verbatim. Re-run the installer with a different `-Models` / `-m` value to change it.
 

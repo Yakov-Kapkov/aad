@@ -66,7 +66,8 @@ real tests during implementation, and nothing here is executed.
 - Ids are `T1`, `T2`, … and are stable — a renewed file keeps them.
 - At least one pseudo-test per outcome: the terminal outcome and **each** failure mode are
   asserted.
-- One outcome per pseudo-test — two outcomes are two pseudo-tests.
+- Assertion rules — the `behavioural-tests` skill's: black-box participants, one outcome per test,
+  expected values from the design. Never restated here.
 - A handful per flow — past about seven, the flow is probably two flows. Raise it; never drop a
   pseudo-test to meet the count.
 - No source file path, no config key, no SQL, no production implementation.

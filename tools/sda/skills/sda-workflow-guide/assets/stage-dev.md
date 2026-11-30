@@ -9,6 +9,9 @@
 - **Acceptance criteria:** the flows' pseudo-tests. The work is done when each one passes as a
   runnable test; a criterion that cannot be met is a `deviation` in `dev-report.md`, never a
   silent pass.
+- **Every test traces to a pseudo-test.** A behaviour that needs one the flows do not state → ask
+  the design, or record a `deviation` — never a silent test. Load the `behavioural-tests` skill
+  before writing one; it carries what a test may assert.
 - **Standards and checks:** the coding-standards skill is loaded before any code is written;
   the repo's own checks run to their verdict.
 - **Refactor:** a refactoring pass changes structure only — revert any change that breaks a

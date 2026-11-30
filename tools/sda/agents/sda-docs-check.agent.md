@@ -5,6 +5,8 @@ argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tr
 tools: ["read", "search", "execute", "agent"]
 agents: ["sda-code-explore"]
 model: Claude Sonnet 5
+user-invocable: false
+disable-model-invocation: false
 ---
 
 # Docs Verifier
@@ -232,6 +234,7 @@ own each file's form; these checks span files and no single file can show them:
 | a component a flow's `Path` names that `components.md` lacks, or a row no flow crosses | flag — cite both |
 | one operation under two names across flows, or one stored state with two meanings | flag — cite both |
 | a harness entry a pseudo-test relies on that is no component row | flag |
+| a name used in a pseudo-test body that is no component row and no harness entry | flag — cite both |
 | a flow whose pseudo-tests prove fewer failure modes than its `failure outcome` names | flag |
 | a seam marked `Spec: none` whose guarantee decides a field, an error code, or a stored state | flag — the shape has no home |
 | `## Open questions` empty while a finding above stands | flag |

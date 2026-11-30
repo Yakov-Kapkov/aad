@@ -27,6 +27,7 @@ tools/sda/
 │   ├── sda-refactor.agent.md          ← behaviour-preserving refactor pass; resolves its own scope; user- or model-invoked
 │   ├── sda-dev-quality.agent.md       ← quality gates per scope; check-and-report only
 │   ├── sda-docs-check.agent.md       ← subagent: verifies docs tree + convention/ADR docs + AI-readme routing against reality (full scope, or targeted on the files an implementation session just wrote) + the design folder against itself; check-and-report only
+│   ├── sda-design-verify.agent.md    ← subagent: verifies each flow file against the flow schema and each pseudo-test against the behavioural rules, and a preserved flow against the code; check-and-report only
 │   ├── sda-qa.agent.md                 ← runtime acceptance QA (read-only on source; writes qa-report.md)
 │   └── sda-diagram-writer.agent.md   ← subagent: renders Mermaid diagrams from DIAGRAM blocks → `.md` files with ```mermaid fenced blocks
 ├── prompts/
@@ -119,6 +120,7 @@ sda-design ─delegates─▸ sda-diagram-writer            diagram generation
 sda-design ─delegates─▸ sda-scribe                    specs, convention + ADR + design docs, the design folder (Modes 7, 9, 10, 11)
 sda-design ─delegates─▸ sda-code-explore              subproject discovery + structure
 sda-design ─delegates─▸ sda-docs-check                docs structure + convention/ADR integrity + drift + readme routing
+sda-design ─delegates─▸ sda-design-verify             the written flows: flow-schema form, pseudo-test quality, preserved flows against the code
 sda-design ────handoff──▸ implementation agent        design pipeline (the design folder → implementation)
 
 user ──▸ sda-qa-task                                      qa-task.md authoring
@@ -139,7 +141,7 @@ implementation agent ─delegates─▸ sda-code-explore codebase exploration
 | When you change… | Also update… | Why |
 |---|---|---|
 | `user-story-schema.md` | `sda-ba` (authors per it), **sda-setup skill** (copies asset to `.sda/resources/ba/`) | BA authors the story against the schema; setup scaffolds it into consumer projects |
-| `assets/design/*.md` | `sda-design` (owns the content), `sda-scribe` (reads the schema for each target file — Modes 7, 9, 10, 11), `sda-docs-check` (reads them to judge the folder against itself), **sda-setup skill** (copies the folder to `.sda/resources/design/`) | The design folder's schemas, one per document: the entry (`design-record-schema.md` — index, criteria, decision taxonomy, altitude), the component model, the contracts, and the flow file. The recording method lives in the `test-driven-design` skill |
+| `assets/design/*.md` | `sda-design` (owns the content), `sda-scribe` (reads the schema for each target file — Modes 7, 9, 10, 11), `sda-docs-check` (reads them to judge the folder against itself), `sda-design-verify` (reads `flow-schema.md` to judge a flow file's form), **sda-setup skill** (copies the folder to `.sda/resources/design/`) | The design folder's schemas, one per document: the entry (`design-record-schema.md` — index, criteria, decision taxonomy, altitude), the component model, the contracts, and the flow file. The recording method lives in the `test-driven-design` skill |
 | User Story output path (container root, `<wf>/user-story.md`) | `sda-ba` (writes it), `user-story-schema.md` (its `## Context` block), `workflow-schema.md` (container template) | The story is the `story` stage's artifact — one file at the container root, beside `design/` and `dev-report.md` |
 | Design folder path (`<wf>/design/`) | `sda-design` (owns it), `sda-scribe` (Modes 7, 9, 10, 11 target paths), `sda-workflow-guide` (stage cards, container template, orchestrator card, path table, `workflow.ps1`/`workflow.sh` gate), `README.md` | The design stage's artifact — `design.md` is the entry the script checks, beside `components.md`, `contracts.md`, and `flows/`; absent parts are absent files. The flows are the change's acceptance criteria |
 | `sda-refactor` input contract | `sda-refactor` — its only reader | Scope is derived from the request or asked for, never assumed; no field waits on a caller-supplied file list. Widens past the subprojects the resolved files belong to only on explicit approval. The call shape lives in `description` + `argument-hint` — the only fields a parent model reads before invoking |
@@ -161,6 +163,8 @@ implementation agent ─delegates─▸ sda-code-explore codebase exploration
 | Contract spec conventions | `sda-spec-guide` skill (owns the model, storage, metadata, and content rules), `sda-design` / `sda-docs-check` / `sda-qa-task` (load it), `sda-scribe` (writes spec files + manifest rows), **install-dev-suite** (installs it), rule 6 below (the cross-agent ownership map) | Spec conventions have one home each — artifact facts in the skill, who may write what in rule 6 |
 | `test-driven-design` skill | `sda-design` (loads it by name when the change alters observable behaviour; never restates it), **install-dev-suite** (installs it, both twins) | The method, the rules for what earns a pseudo-test, and the two-pseudo-tests-per-new-seam threshold live in the skill — the agent file carries only placement and the gate |
 | `design-partner` skill | `sda-design` (loads it at session start; never restates it), **install-dev-suite** (installs it, both twins) | The posture, ownership rule, option format, consistency and completeness standard, quality rules, altitude discipline, and round acceptance checklist live in the skill — the agent file carries only the SDA mapping |
+| `behavioural-tests` skill | `sda-design` (loads it when a pseudo-test is drafted or a finding is read), `sda-design-verify` (loads it — it is the rule set it judges by), `test-driven-design` / `design-partner` / `flow-schema.md` / `common-standards.md` / `standards-compliance` (point to it, never restate it), **install-dev-suite** (installs it, both twins) | The rules for what a test may assert, name, and expect — one home for the design stage's pseudo-tests and implementation's runnable tests. A signal repeated in two files is one that drifts |
+| `sda-design-verify` invocation + report | `sda-design` (delegates after the flows are written — fixes blockers, decides advice with the user, records `warn`, two rounds then `## Open questions`), `sda-docs-check` (Stage 5 owns every cross-file check — names, counts, ids — and never per-test semantics), the `behavioural-tests` skill it loads | The verifier judges one file at a time against its schema and the behavioural rules, plus a preserved flow against the code; the caller owns every fix. A check split between the two verifiers is either done twice or done by neither |
 | App readme outline (`AGENTS.md`) | `sda-design` (owns content), `sda-scribe` (Mode 6 writes), `sda-ba` (requirements routing entries only — never the features list), the dev stage's implementation agent (delegates entries that touch it), `sda-docs-check` (verifies routing against reality) | Readmes are the routing map — the format comes from the `{docsSkill}` skill's readme outline; thin, no implementation detail; reference entries carry triggers; features listed in the features section |
 | Doc tree & per-subproject readmes | `sda-design` (owns placement), `sda-scribe` (Mode 6 writes), the dev stage's implementation agent (delegates a mechanical doc change), `sda-docs-check` (verifies) | Layout comes from what the repo declares; the `{docsSkill}` skill's default profile is the fallback when it declares nothing — never an imposed standard |
 | Design topic files (`architecture.md`, `vocabulary.md`) | `sda-design` (dictates content), `sda-scribe` (Mode 6 writes) | Formats come from the `{docsSkill}` skill's architecture + vocabulary file rules |
@@ -213,7 +217,7 @@ File schemas (`qa-task.md`, `dev-report.md`, `project-config.json`) are contract
 
 ### 3. Subagent Contract Stability
 
-`sda-refactor`, `sda-scribe`, `sda-docs-check`, and `sda-diagram-writer` have explicit **input contracts** — each states what its caller may pass. A contract change is two edits:
+`sda-refactor`, `sda-scribe`, `sda-docs-check`, `sda-design-verify`, and `sda-diagram-writer` have explicit **input contracts** — each states what its caller may pass. A contract change is two edits:
 
 1. The contract section in the subagent.
 2. Every caller's delegation — the SDA agents and the stage cards that name it.

@@ -99,6 +99,9 @@ unverifiable refactor is not a pass.
 **Never change a test assertion, or what a test verifies, to make a change pass** — the tests are
 the only proof the behaviour did not change, and weakening one destroys it.
 
+**Never add a test.** New coverage is a design decision: name the gap under `### Pre-existing
+issues` and leave it unwritten.
+
 ### Terminal command scope
 
 Running is limited to the repo's own checks — its test, type-check, linter, and formatter

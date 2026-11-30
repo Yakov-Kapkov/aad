@@ -9,5 +9,6 @@
 - **Escalate:** to `story` (the only upstream) — pass no `to`.
 - **Resolve:** escalations addressed to `design`.
 - **Advance:** `design/design.md` renewed with its index complete, the spec set complete, the
-  flows written when behaviour changed, and — when docs verification is enabled —
-  `sda-docs-check` reporting the design folder clean → ask, then `advance`.
+  flows written when behaviour changed and verified by `sda-design-verify` with no blocker
+  standing, and — when docs verification is enabled — `sda-docs-check` reporting the design folder
+  clean → ask, then `advance`.
