@@ -195,4 +195,5 @@ No approach on a design request → [the hard stop](#rules) only.
 - [ ] Trigger, steps, terminal outcome, and failure outcome stated — components
       named by the user, or asked for, never assumed.
 - [ ] Tests per outcome — each with a condition and an observable outcome, no
-      code. A test the design cannot satisfy is a gap, raised as a question.
+      code (`behavioural-tests` rules). A test the design cannot satisfy is a gap, raised as a
+      question.

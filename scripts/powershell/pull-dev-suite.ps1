@@ -81,6 +81,7 @@ $SkillMaps = @(
     @{ Name = 'make-repo-ai-friendly';          RepoDir = 'skills\make-repo-ai-friendly'              }
     @{ Name = 'test-driven-design';             RepoDir = 'skills\test-driven-design'                 }
     @{ Name = 'design-partner';                 RepoDir = 'skills\design-partner'                     }
+    @{ Name = 'behavioural-tests';              RepoDir = 'skills\behavioural-tests'                  }
 )
 
 $Stats = [pscustomobject]@{

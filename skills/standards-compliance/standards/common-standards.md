@@ -45,11 +45,12 @@ check whether one already exists for that conceptual value. Reuse it.
 
 ## Behavioral Testing
 
-**RULE**: Tests MUST verify **observable behavior**, NOT internal implementation.
+**RULE**: Tests MUST verify **observable behavior**, NOT internal implementation — the rule set
+lives in the `behavioural-tests` skill. Load it before writing or reviewing any test.
 
-**Avoid asserting on:** SQL text, internal call counts (unless the call *is* the behavior), private state, argument shapes between layers.
-
-**Assert on:** Return values, HTTP status/body, observable side effects, error messages shown to the user.
+**Isolation and assertion are separate decisions.** Mocking every other module (see [Unit Test
+Scope](#unit-test-scope)) satisfies isolation; it licenses no assertion on the mock. What may be
+asserted is the `behavioural-tests` skill's.
 
 ## Test Structure: AAA
 

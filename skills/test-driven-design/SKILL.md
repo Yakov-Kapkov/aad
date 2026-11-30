@@ -181,19 +181,14 @@ today, not from what it ought to be. Those pseudo-tests are the restructuring's 
 user says which — and record the choice. A pinned defect nobody chose becomes permanent
 silence.
 
-## Keeping pseudo-tests simple
+## Form and assertion
 
-The project's language is the form — this skill adds no syntax. **One outcome per
-pseudo-test** — two outcomes are two pseudo-tests.
+The project's language is the form — this skill adds no syntax.
 
-## Assert the outcome, never the internals
-
-A pseudo-test states what is observable from **outside** the component that must hold it.
-
-- **Gray box at the seam** — name the collaborator the component crosses; the mock itself is noise and is left out.
-- **Black box for asserting** — assert the outcome the caller sees, or a call the component makes across its outward seam. A call between the component's own internals is not an outcome.
+What a pseudo-test may assert, name, and expect is the `behavioural-tests` skill's. Load it
+alongside this one; never restate its rules here.
 
 ## Examples and anti-patterns
 
 - Example: one flow's developed items in a project's own language, with the noise removed — [assets/example-pseudo-tests.md](assets/example-pseudo-tests.md). A change touching several flows gets one such group per flow.
-- Anti-patterns and fixes for the list, a pseudo-test, its flows, and asserting internals — [assets/anti-patterns.md](assets/anti-patterns.md).
+- Anti-patterns and fixes for the list, a pseudo-test, and its flows — [assets/anti-patterns.md](assets/anti-patterns.md).

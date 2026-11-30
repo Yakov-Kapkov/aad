@@ -63,6 +63,9 @@ Also use when resolving conflicts between a task description and standards, or t
 | Test code | `testing-standards.md` + `code-style.md` |
 | Stubs | All production standards |
 
+When you write or review **tests**, also load the [`behavioural-tests`](../behavioural-tests/README.md)
+skill — the language files own structure and style; that skill owns what a test may assert.
+
 ---
 
 ## What's Inside

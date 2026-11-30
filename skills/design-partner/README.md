@@ -70,3 +70,5 @@ Say: _"Be my design partner — pressure-test what I propose."_
 
 - [`test-driven-design`](../test-driven-design/README.md) — records the design
   as pseudo-tests; the behaviours this skill settles are the items it records.
+- [`behavioural-tests`](../behavioural-tests/README.md) — what a pseudo-test may assert, name, and
+  expect; this skill's acceptance checklist defers to it.

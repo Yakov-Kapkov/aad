@@ -38,6 +38,7 @@ Reusable skills that extend agent capabilities.
 
 | Skill | Description |
 |---|---|
+| [`behavioural-tests`](skills/behavioural-tests/README.md) | What makes a test behavioural — asserts an observable outcome, treats every participant as a black box, one outcome per test, expected values from the design; applied to a design's pseudo-tests and to the runnable tests that realise them |
 | [`cli-tool-scan`](skills/cli-tool-scan/README.md) | Scans which CLI tools a repository's own commands need, reports the missing ones, and installs them after approval — never writes files or edits manifests |
 | [`design-partner`](skills/design-partner/README.md) | Design-partner posture — the user owns every decision, the agent pressure-tests rather than authors, with the option format, consistency and completeness checks, the risk classes each flow is attacked against, over-/under-engineering checks, altitude discipline, and a per-round acceptance checklist; usable outside SDA |
 | [`is-repo-ai-friendly`](skills/is-repo-ai-friendly/README.md) | Defines what makes a repository AI-friendly and checks every subproject of a repo, artifact by artifact — a name-free list (vocabulary, structure, BA/designer/developer context, dev commands, QA context, deployment, run locally, operations, docs map); read-only |

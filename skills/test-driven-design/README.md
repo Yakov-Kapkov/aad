@@ -40,7 +40,7 @@ Installs to `~/.copilot/skills/test-driven-design/` by default.
 |---|---|
 | `SKILL.md` | The method — ownership, the four steps, flows, the vocabulary, levels, and the rules |
 | `assets/design-questions.md` | Question tables for the vocabulary, step placement, and what earns an item |
-| `assets/anti-patterns.md` | Anti-patterns for flows, the list, pseudo-tests, and asserting internals |
+| `assets/anti-patterns.md` | Anti-patterns for flows, the list, and pseudo-tests |
 | `assets/example-pseudo-tests.md` | A worked example — one flow's developed pseudo-tests |
 
 ---
@@ -70,8 +70,8 @@ The skill supplies:
 - what earns an item, and what belongs to a unit test or an interface contract instead — including the two-pseudo-tests-per-new-seam threshold;
 - reuse, extend or abandon an existing component before inventing one — recording each participant as `new` or `existing`;
 - pinning the behaviour of code you are about to restructure, including how to treat a defect you pin;
-- two rules (one outcome per pseudo-test; a new seam needs two), a worked example in a project's own format, and anti-pattern tables for flows, the list, and pseudo-tests;
-- asserting the observable outcome, never the internals — gray box at the seam, black box for asserting.
+- the two-pseudo-tests-per-new-seam threshold, a worked example in a project's own format, and anti-pattern tables for flows, the list, and pseudo-tests;
+- a pointer to the [`behavioural-tests`](../behavioural-tests/README.md) skill for what a pseudo-test may assert, name, and expect.
 
 ---
 
