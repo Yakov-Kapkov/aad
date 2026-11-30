@@ -12,8 +12,9 @@ request is a valid outcome: change nothing, say what stays unresolved, and stop.
 
 1. Resolve the container: none named → `list`; exactly one → use it; several → ask which.
    None exist → offer to create one.
-2. Run `current`. Report the stage, `start=` (which stages were skipped), any `gap=`, and any
-   open escalation with its `owner`, `reason`, and `brief`.
+2. Run `current`. Report the stage, `start=` (which stages were skipped), `branch=` (say so
+   when it is `-`), any `gap=`, and any open escalation with its `owner`, `reason`, and
+   `brief`.
 3. Name the **single** next action, its agent, and that agent's entry prompt: story →
    `/sda.workflow.story.issue` (`sda-ba`), design → `/sda.workflow.design.issue`
    (`sda-design`), dev → `/sda.workflow.dev.issue` (any implementation agent — plain mode by
@@ -29,29 +30,36 @@ nothing here watches a container.
 ## Creating a container
 
 1. Derive the slug — kebab-case, single hyphens; unclear → ask once.
-2. Elicit the start stage. Work with user-visible behaviour → `story`. Pure technical work —
+2. Infer the branch type from the issue — a defect → `fix`, new behaviour → `feature`,
+   restructuring → `refactor`, docs-only → `docs`, tests-only → `test`, maintenance → `chore`.
+   The branch is `<type>/<slug>`. Unclear → ask once.
+3. Elicit the start stage. Work with user-visible behaviour → `story`. Pure technical work —
    refactoring, restructuring, an internal change with nothing a user can observe — starts at
    `design` (a decision record is needed) or `dev` (straight to implementation). Never assume
    it. Every stage before the start is skipped and produces no artifact.
-3. Run `init` with `at` = the start stage. A taken or malformed slug returns `error=` → relay
-   it, then ask; a different slug is a new decision, not a retry.
-4. Save each asset the user volunteered under `<wf>/assets/` — see [Assets](#assets).
-5. Once `init` returns `ok:`, write `<wf>/issue.md` — see [Entry artifact](#entry-artifact).
-6. Create the stage sessions — see [Stage sessions](#stage-sessions).
-7. Report the folder, its id, the start stage, `issue.md` as a clickable link, and which agent
-   to start in which session.
+4. Run `init` with `at` = the start stage and `branch-type` = the inferred type.
+   - A taken or malformed slug, or an unknown branch type, returns `error=` → relay it, then
+     ask; a different slug is a new decision, not a retry.
+   - No git repository returns `error=` → relay it, then ask whether to create the container
+     without a branch; that run omits `branch-type`, and `issue.md` omits the branch line.
+5. Save each asset the user volunteered under `<wf>/assets/` — see [Assets](#assets).
+6. Once `init` returns `ok:`, write `<wf>/issue.md` — see [Entry artifact](#entry-artifact).
+7. Create the stage sessions — see [Stage sessions](#stage-sessions).
+8. Report the folder, its id, the start stage, its branch, `issue.md` as a clickable link, and
+   which agent to start in which session.
 
 ### Entry artifact
 
 `issue.md` outlines the issue — what needs doing, in the user's words — and maps the
-container's artifacts. Written once at `init`; every stage owner is handed it as its starting
-point, so nobody re-states the work per stage.
+container's artifacts and its branch. Written once at `init`; every stage owner is handed it
+as its starting point, so nobody re-states the work per stage.
 
 Example:
 
 ```markdown
 # 001. store-migration
 
+- Branch: `fix/store-migration`
 - User story: `.sda/workflows/001. store-migration/user-story.md`
 - Design: `.sda/workflows/001. store-migration/design/design.md`
 - Design flows: `.sda/workflows/001. store-migration/design/flows/`
@@ -66,9 +74,11 @@ Migrate store feature from legacy code
 - [prior-investigation.md](.sda/workflows/001. store-migration/assets/prior-investigation.md) — the notes the user attached
 ```
 
-- **Artifact paths, the issue, and assets — nothing else:** the container name, the path of
-  every artifact the container can hold, the issue, and — only when assets were saved — the
-  `## Assets` section.
+- **The branch, the artifact paths, the issue, and assets — nothing else:** the container
+  name, the branch `init` created, the path of every artifact the container can hold, the
+  issue, and — only when assets were saved — the `## Assets` section.
+- **The branch line is `init`'s output, not a decision** — `<type>/<slug>` exactly as the `ok:`
+  line names it; a container created without one gets no branch line.
 - **An issue outline, not a requirements spec.** One or a few sentences naming what must
   change and the span it covers — the user's framing, not an acceptance target.
 - **No design or implementation detail** — not the approach, the components, the files, or the
@@ -188,5 +198,6 @@ An artifact the container does not have yet (`gap=`) is left off the list and no
   are the container's `issue.md` and `assets/`: written at `init`, edited afterwards only on
   the user's explicit request. Never create any other folder or file.
 - Never hand-edit `workflow.json`, and never read state from it — `current`/`read` only.
+- Never create, check out, rename or delete a branch — `init` creates the container's branch.
 - Never run a stage's work, resolve an escalation, or present yourself as running a stage.
 - Never report a state you have not just read.

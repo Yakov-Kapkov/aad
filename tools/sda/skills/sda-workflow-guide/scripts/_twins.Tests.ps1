@@ -19,9 +19,13 @@
     container's `dev-report.md` (absent, then present); non-story start stages and
     the skipped prefix; the escalation brief gate (missing, absent, outside
     escalations/); --to jumps; derived open-ness; LIFO unwind; resolve advancing
-    exactly one stage; brief=- on a pre-brief state; and CLI misuse.
+    exactly one stage; brief=- on a pre-brief state; the container's branch
+    (created, refused type, reused when it already exists, branch=- when absent);
+    and CLI misuse.
 
     Run from anywhere:  powershell -NoProfile -File _twins.Tests.ps1
+    Requires jq (bash twin) and git (each scratch root gets its own repository);
+    either missing skips the run with exit code 0.
     Exit code 0 = twins agree; 1 = divergences (transcripts kept for inspection).
 
     Scratch: .test-scratch/workflow-twins/ - the shared, gitignored test scratch
@@ -126,7 +130,11 @@ function Invoke-Twin([string[]]$tokens, [bool]$posix) {
     for ($i = 0; $i -lt $tokens.Count; $i++) {
         $t = $tokens[$i]
         if ($t.StartsWith('--')) {
-            $argv += ('-' + $t.Substring(2, 1).ToUpper() + $t.Substring(3))
+            # --branch-type -> -BranchType: every hyphen-separated part capitalised.
+            $name = ($t.Substring(2) -split '-') | ForEach-Object {
+                if ($_.Length -eq 0) { '' } else { $_.Substring(0, 1).ToUpper() + $_.Substring(1) }
+            }
+            $argv += ('-' + ($name -join ''))
             $i++
             $argv += (Expand-Token $tokens[$i] $false)
         } else {
@@ -168,6 +176,24 @@ if ($jqProbe.code -ne 0) {
     Remove-Item -Recurse -Force $Work
     Write-Output 'SKIP: jq not found on the bash PATH - the bash twin cannot run.'
     exit 0
+}
+
+# Each scratch root needs its own repository with one commit: without a repo,
+# git would resolve the enclosing one and the branch scenarios would create
+# branches there; without a commit, a branch is not yet a real ref.
+foreach ($root in @($PsRoot, $ShRoot)) {
+    $gitProbe = Run-Process 'git' @('init', '-q') $root
+    if ($gitProbe.code -eq 0) {
+        $gitProbe = Run-Process 'git' @(
+            '-c', 'user.email=harness@example.com',
+            '-c', 'user.name=harness',
+            'commit', '--allow-empty', '-q', '-m', 'harness baseline') $root
+    }
+    if ($gitProbe.code -ne 0) {
+        Remove-Item -Recurse -Force $Work
+        Write-Output 'SKIP: git could not initialise the scratch repositories - the branch scenarios cannot run.'
+        exit 0
+    }
 }
 
 $steps = @(
@@ -278,6 +304,15 @@ $steps = @(
     @{ id = 'S111'; label = 'resolve E2 -> dev';                  args = @('resolve', '--slug', '008', '--id', 'E2', '--report', 'design renewed') }
     @{ id = 'S112'; label = 'resolve E1 -> ready';                args = @('resolve', '--slug', '008', '--id', 'E1', '--report', 'design unaffected') }
     @{ id = 'S113'; label = 'current: clear at ready';            args = @('current', '--slug', '008') }
+    @{ id = 'S114'; label = 'init: --branch-type fix';            args = @('init', '--slug', 'branch-one', '--at', 'dev', '--branch-type', 'fix') }
+    @{ id = 'S115'; label = 'read: branch field';                 args = @('read', '--slug', '009', '--field', 'branch') }
+    @{ id = 'S116'; label = 'read: no branch prints -';           args = @('read', '--slug', '001', '--field', 'branch') }
+    @{ id = 'S117'; label = 'current: branch line';               args = @('current', '--slug', '009') }
+    @{ id = 'S118'; label = 'init: unknown branch type refused';  args = @('init', '--slug', 'branch-two', '--branch-type', 'hotfix'); expectLines = 2 }
+    @{ id = 'S119'; label = 'init: branch type is not the stage'; args = @('init', '--slug', 'branch-three', '--branch-type', 'design'); expectLines = 2 }
+    @{ id = 'S120'; label = 'fixture: pre-existing branch';       branch = 'feature/pre-made' }
+    @{ id = 'S121'; label = 'init: existing branch reused';       args = @('init', '--slug', 'pre-made', '--branch-type', 'feature') }
+    @{ id = 'S122'; label = 'read: reused branch field';          args = @('read', '--slug', '010', '--field', 'branch') }
 )
 
 # A state file written before briefs existed: no 'brief' property at all.
@@ -331,6 +366,16 @@ foreach ($s in $steps) {
         }
         Add-Block $PsLog $s.id $s.label '(bare folder created in both roots)'
         Add-Block $ShLog $s.id $s.label '(bare folder created in both roots)'
+        continue
+    }
+
+    if ($s.ContainsKey('branch')) {
+        foreach ($root in @($PsRoot, $ShRoot)) {
+            $r = Run-Process 'git' @('branch', $s.branch) $root
+            if ($r.code -ne 0) { throw "git branch $($s.branch) failed in $root" }
+        }
+        Add-Block $PsLog $s.id $s.label '(branch created in both roots)'
+        Add-Block $ShLog $s.id $s.label '(branch created in both roots)'
         continue
     }
 
@@ -417,7 +462,24 @@ if ((Test-Path $psJson) -and (Test-Path $shJson)) {
     Write-Output 'workflow.json: MISSING from one of the twins.'
 }
 
-$passed = ($diff.Count -eq 0) -and $jsonOk -and ($expect.Count -eq 0)
+# Branch creation is a side effect outside the container, so the branch set each
+# twin produced is compared too.
+function Get-BranchList([string]$root) {
+    return @((Run-Process 'git' @('branch', '--format=%(refname:short)') $root).out -split "`n" |
+        ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object)
+}
+$psBranches = Get-BranchList $PsRoot
+$shBranches = Get-BranchList $ShRoot
+$branchOk = (($psBranches -join ',') -eq ($shBranches -join ','))
+if ($branchOk) {
+    Write-Output "branches: identical between twins ($($psBranches.Count) branches)."
+} else {
+    Write-Output 'branches: DIFFER between twins.'
+    Write-Output "  ps: $($psBranches -join ', ')"
+    Write-Output "  sh: $($shBranches -join ', ')"
+}
+
+$passed = ($diff.Count -eq 0) -and $jsonOk -and ($expect.Count -eq 0) -and $branchOk
 Write-Output ''
 if ($passed) {
     Remove-Item -Recurse -Force $Work

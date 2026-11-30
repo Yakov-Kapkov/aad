@@ -12,6 +12,9 @@ script-owned. Progress runs `story → design → dev → ready`; an escalation
 moves the pointer back, is recorded in `notes`, and keeps its evidence in
 `escalations/`.
 
+The container is created on its own branch — `<type>/<slug>` — named in `issue.md`
+and recorded in `branch`.
+
 ---
 
 ## Template
@@ -42,6 +45,7 @@ moves the pointer back, is recorded in `notes`, and keeps its evidence in
   "created": "2026-09-14",
   "stage": "story",
   "start": "story",
+  "branch": "fix/const-refactoring",
   "notes": []
 }
 ```
@@ -84,6 +88,17 @@ moves the pointer back, is recorded in `notes`, and keeps its evidence in
   artifact before `advance` can leave it.
 - Absent on containers written before it existed; treated as `story`.
 
+### `branch`
+- The container's VCS branch: `<type>/<slug>`, e.g. `fix/localization-bugfixes`,
+  `feature/store-ui`.
+- `type` is one of `feature`, `fix`, `chore`, `refactor`, `docs`, `test`.
+- The branch is checked out when the container is created, so a failure leaves
+  no container behind. An existing branch of that name is checked out, never
+  recreated.
+- Never changes after creation.
+- Absent when the container was created without one, or before it existed: no
+  branch, and `current` prints `branch=-`.
+
 ### `notes`
 - Append-only. Entries are never edited, reordered, or removed.
 - Each entry carries a `type` discriminator.
@@ -112,7 +127,7 @@ moves the pointer back, is recorded in `notes`, and keeps its evidence in
   never block `advance`. The design stage's card and the design schemas gate them.
 - `issue.md` is the container's **entry artifact**, not a stage artifact: no stage owns it,
   it produces no `gap=` line, and it never blocks `advance`. It is created with the
-  container.
+  container and names its branch.
 - `assets/` holds context the user attached at `init` — files, text, or excerpts that
   clarify the issue. Created with the container and left empty when nothing was attached.
   Every file is linked from `issue.md`. Not state and not a stage artifact — the script
@@ -135,6 +150,7 @@ moves the pointer back, is recorded in `notes`, and keeps its evidence in
   `id`, `slug`, `created`, and `stage`, and holds a known `stage`.
 - A present `start` must be a known start stage (`story`, `design`, or
   `dev`); when absent it is treated as `story`.
+- A present `branch` must be `<type>/<slug>`; when absent the container has none.
 - The script verifies this before it reads state and stops on the first
   inconsistent container with an `error=` line — never a partial answer.
 - `list` verifies every container before printing anything, so a corrupted one

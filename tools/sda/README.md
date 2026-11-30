@@ -83,8 +83,8 @@ Planning artifacts live in a **workflow**: a numbered container for one requirem
 ```
 .sda/workflows/
   001. const-refactoring/
-    workflow.json          script-written state (stage + start + escalation log)
-    issue.md               entry artifact: container name, artifact paths, issue outline
+    workflow.json          script-written state (stage + start + branch + escalation log)
+    issue.md               entry artifact: container name, branch, artifact paths, issue outline
     assets/                optional: context the user attached (files, text, excerpts)
     user-story.md          owner: sda-ba
     design/                owner: sda-design — one design
@@ -96,9 +96,16 @@ Planning artifacts live in a **workflow**: a numbered container for one requirem
     escalations/           one evidence brief per escalation
 ```
 
+`init` creates the container on its **own branch** — `<type>/<slug>`, one of `feature`, `fix`,
+`chore`, `refactor`, `docs`, `test` (e.g. `fix/localization-bugfixes`) — and checks it out
+before writing anything, so a failed creation leaves no container behind. The type is inferred
+from the issue, asked for only when the issue leaves it unclear. The branch is held by
+`workflow.json` and printed by `current` as `branch=`.
+
 `init` also writes the container's **`issue.md`** — the entry artifact, holding the container
-name, the artifact paths, the issue in the user's own words, and a link to each asset the
-user attached: an outline, not a requirements spec, with no design or implementation detail.
+name, its branch, the artifact paths, the issue in the user's own words, and a link to each
+asset the user attached: an outline, not a requirements spec, with no design or implementation
+detail.
 Files, text, or excerpts the user attaches are saved under the container's `assets/` folder and
 linked from `issue.md`. Every stage starts from it, so the work is never re-stated:
 `/sda.workflow.story.issue` (`sda-ba`),
@@ -250,7 +257,7 @@ finds — it reports, and leaves routing to you.
 | `sda-design` | System architecture + feature design — components, contracts, diagrams, the design folder (entry, components, contracts, flows), convention + ADR docs | Claude Sonnet 5 | read, search, agent, execute |
 | `sda-qa-task` | Authors the black-box acceptance spec (`qa-task.md`) for existing behaviour | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-qa` | Runtime acceptance QA — starts the app, drives a real browser/CLI through the functional requirements, writes `qa-report.md` (read-only on source) | Claude Sonnet 5 | read, edit, search, execute, browser |
-| `sda-workflow` | Workflow orchestrator surface — reports where a container sits, names the single next action and its owner, owns `init` (plus `issue.md`, `assets/`, and the per-stage nested sessions), a user-requested escalation, `advance` on request, and a user-requested commit (delegated to `commit` with links to the workflow's artifacts), and delegates the escalation brief to sda-scribe. Follows the `sda-workflow-guide` skill's orchestrator card; never triggers a producer, never resolves an escalation | Claude Sonnet 5 | all (none declared) |
+| `sda-workflow` | Workflow orchestrator surface — reports where a container sits, names the single next action and its owner, owns `init` (plus the container's branch, `issue.md`, `assets/`, and the per-stage nested sessions), a user-requested escalation, `advance` on request, and a user-requested commit (delegated to `commit` with links to the workflow's artifacts), and delegates the escalation brief to sda-scribe. Follows the `sda-workflow-guide` skill's orchestrator card; never triggers a producer, never resolves an escalation | Claude Sonnet 5 | all (none declared) |
 
 ### Support agents (delegated, or invoked directly)
 
@@ -293,7 +300,7 @@ All pipeline agents are user-invokable and used as needed; `sda-refactor` is als
 | `sda.qa.task-create` | Triggers sda-qa-task agent — creates a QA spec |
 | `sda.setup` | Sets up SDA tool — scaffolds `.sda/` and writes `project-config.json` |
 | `sda.docs.reconcile` | Runs the `make-repo-ai-friendly` skill's **Reconcile** mode — repo-wide by default, or one named subproject, artifact, or file |
-| `sda.workflow.init` | Creates a workflow container for one requirement, writes `issue.md` and any attached assets, opens one nested session per stage through `dev`, then names the agent and entry prompt for each |
+| `sda.workflow.init` | Creates a workflow container for one requirement on its own branch (`<type>/<slug>`), writes `issue.md` (which names that branch) and any attached assets, opens one nested session per stage through `dev`, then names the agent and entry prompt for each |
 | `sda.workflow.status` | Reports where the workflow containers sit, ending with the single next action and the agent that owns it |
 | `sda.workflow.advance` | Moves a workflow forward one stage, after showing the state and confirming |
 | `sda.workflow.escalate` | Sends a workflow back a stage — elicits what is wrong, writes the evidence brief, then raises |

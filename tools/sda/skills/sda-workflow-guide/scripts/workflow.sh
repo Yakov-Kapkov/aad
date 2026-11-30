@@ -6,8 +6,8 @@
 # workflow.json; folders and state are never hand-edited.
 #
 # Commands:
-#   init      Create a workflow folder, its escalations/ and assets/ folders, and workflow.json,
-#             at story by default or the --at stage.
+#   init      Create a workflow folder, its escalations/ and assets/ folders, its branch,
+#             and workflow.json, at story by default or the --at stage.
 #   list      One line per workflow; marks the deepest open escalation.
 #   current   Print the stage, any open escalation, and artifact gaps.
 #   read      Print workflow.json, or one field with --field.
@@ -29,13 +29,17 @@
 # escalation is open, advance is refused and only resolve clears it.
 #
 # Usage:
-#   workflow.sh init     --slug <slug> [--at <story|design|dev>]
+#   workflow.sh init     --slug <slug> [--at <story|design|dev>] [--branch-type <type>]
 #   workflow.sh list
 #   workflow.sh current  --slug <folder>
-#   workflow.sh read     --slug <folder> [--field <id|slug|created|stage|start|notes>]
+#   workflow.sh read     --slug <folder> [--field <id|slug|created|stage|start|branch|notes>]
 #   workflow.sh advance  --slug <folder>
 #   workflow.sh escalate --slug <folder> [--to <stage>] --reason <text> --brief <path>
 #   workflow.sh resolve  --slug <folder> --id <E#> --report <text>
+#
+# --branch-type is one of feature, fix, chore, refactor, docs, test: the
+# container's branch becomes <type>/<slug> (e.g. fix/localization-bugfixes) and
+# is checked out before the container is written. Omitted -> no branch.
 #
 # --brief is the escalation's evidence: it must exist and sit in the workflow's
 # escalations/ folder, and the raise is refused otherwise.
@@ -48,6 +52,7 @@ ROOT=".sda/workflows"
 COMMAND="${1:-}"
 SLUG=""
 AT=""
+BRANCH_TYPE=""
 FIELD=""
 TO=""
 REASON=""
@@ -71,6 +76,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --slug)   SLUG="${2:-}";   shift 2 ;;
     --at)     AT="${2:-}";     shift 2 ;;
+    --branch-type) BRANCH_TYPE="${2:-}"; shift 2 ;;
     --field)  FIELD="${2:-}";  shift 2 ;;
     --to)     TO="${2:-}";     shift 2 ;;
     --reason) REASON="${2:-}"; shift 2 ;;
@@ -135,6 +141,13 @@ verify_state() {
       *) fail "workflow cannot be read because $file has an unknown start stage '$start'" ;;
     esac
   fi
+
+  # The branch is <type>/<slug>; the type set is validated at init only, so a
+  # type added later never invalidates containers already on disk.
+  value="$(jq -r '.branch // empty' "$file")"
+  if [ -n "$value" ] && [[ ! "$value" =~ ^[a-z]+/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+    fail "workflow cannot be read because $file has an invalid branch '$value'"
+  fi
 }
 
 # One folder name per line, <NNN>. <slug> only, in numeric order.
@@ -188,6 +201,19 @@ artifact_label() {
   esac
 }
 
+# The container's branch, checked out at init so the work starts on it. A branch
+# that already exists is checked out instead of recreated, so an interrupted
+# init can be retried.
+create_branch() {
+  local branch="$1"
+  git rev-parse --show-toplevel >/dev/null 2>&1 \
+    || fail "init cannot create branch '$branch' because no git repository contains the workflow root"
+  if ! git checkout -b "$branch" >/dev/null 2>&1; then
+    git checkout "$branch" >/dev/null 2>&1 \
+      || fail "init cannot create branch '$branch' because git could not check it out"
+  fi
+}
+
 # Resolves a folder into FOLDER. Sets a global rather than printing to stdout:
 # fail() inside $( ) exits only the subshell, so the error text would be captured
 # as the path and the caller would prepend a second error to it.
@@ -238,6 +264,15 @@ case "$COMMAND" in
       *) fail "init cannot create '$SLUG' because '$start' is not a valid start stage (story, design, or dev)" ;;
     esac
 
+    branch=""
+    if [ -n "$BRANCH_TYPE" ]; then
+      case "$BRANCH_TYPE" in
+        feature|fix|chore|refactor|docs|test) ;;
+        *) fail "init cannot create '$SLUG' because '$BRANCH_TYPE' is not a valid branch type (feature, fix, chore, refactor, docs, or test)" ;;
+      esac
+      branch="$BRANCH_TYPE/$SLUG"
+    fi
+
     while IFS= read -r name; do
       if [ "${name:5}" = "$SLUG" ]; then
         fail "init cannot create '$SLUG' because $name already uses that slug"
@@ -256,15 +291,25 @@ case "$COMMAND" in
 
     id="$(printf '%03d' "$next")"
     folder="$ROOT/$id. $SLUG"
+
+    # The branch is checked out first: a failure here leaves no container.
+    [ -n "$branch" ] && create_branch "$branch"
+
     mkdir -p "$folder/escalations" "$folder/assets" \
       || fail "init cannot create '$SLUG' because $folder could not be created"
 
-    jq -n --arg id "$id" --arg slug "$SLUG" --arg created "$(date +%F)" --arg start "$start" \
-      '{id: $id, slug: $slug, created: $created, stage: $start, start: $start, notes: []}' \
+    jq -n --arg id "$id" --arg slug "$SLUG" --arg created "$(date +%F)" --arg start "$start" --arg branch "$branch" \
+      '{id: $id, slug: $slug, created: $created, stage: $start, start: $start}
+       + (if $branch == "" then {} else {branch: $branch} end)
+       + {notes: []}' \
       > "$folder/workflow.json" \
       || fail "init cannot create '$SLUG' because $folder/workflow.json could not be written"
 
-    printf "ok: workflow '%s. %s' created -> '%s'\n" "$id" "$SLUG" "$start"
+    if [ -n "$branch" ]; then
+      printf "ok: workflow '%s. %s' created -> '%s' on branch '%s'\n" "$id" "$SLUG" "$start" "$branch"
+    else
+      printf "ok: workflow '%s. %s' created -> '%s'\n" "$id" "$SLUG" "$start"
+    fi
     ;;
 
   list)
@@ -314,6 +359,7 @@ case "$COMMAND" in
     case "$FIELD" in
       id|slug|created|stage) jq -r --arg f "$FIELD" '.[$f]' "$file" ;;
       start)                 jq -r '.start // "story"' "$file" ;;
+      branch)                jq -r '.branch // "-"' "$file" ;;
       notes)                 jq '.notes' "$file" ;;
       *)                     fail "read cannot print '$FIELD' because '$FIELD' is not a workflow field" ;;
     esac
@@ -335,6 +381,7 @@ case "$COMMAND" in
     printf "workflow '%s'\n" "$(basename "$folder")"
     printf 'start=%s\n' "$start"
     printf 'stage=%s\n' "$stage"
+    printf 'branch=%s\n' "$(jq -r '.branch // "-"' "$file")"
     printf 'stages\n'
 
     i=0

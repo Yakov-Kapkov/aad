@@ -9,8 +9,8 @@
     only writer of workflow.json; folders and state are never hand-edited.
 
     Commands:
-      init      Create a workflow folder, its escalations/ and assets/ folders, and workflow.json,
-                at story by default or the -At stage.
+      init      Create a workflow folder, its escalations/ and assets/ folders, its branch, and
+                workflow.json, at story by default or the -At stage.
       list      One line per workflow; marks the deepest open escalation.
       current   Print the stage, any open escalation, and artifact gaps.
       read      Print workflow.json, or one field with -Field.
@@ -41,8 +41,15 @@
     (init only) The stage to create the container at: story, design, or dev.
     Defaults to story. Stages before it are skipped.
 
+.PARAMETER BranchType
+    (init only) The container's branch type: the branch becomes <type>/<slug>,
+    e.g. fix/localization-bugfixes. One of: feature, fix, chore, refactor, docs,
+    test. Omitted -> no branch. It is created, then checked out, before the
+    container is written, so a failure leaves nothing behind.
+
 .PARAMETER Field
-    (read only) One of: id, slug, created, stage, start, notes.
+    (read only) One of: id, slug, created, stage, start, branch, notes.
+    'branch' prints '-' when the container has none.
 
 .PARAMETER To
     (escalate only) The stage to move back to. Defaults to one stage back.
@@ -73,6 +80,9 @@
     workflow.ps1 init -Slug const-refactoring -At design
 
 .EXAMPLE
+    workflow.ps1 init -Slug store-ui -BranchType feature
+
+.EXAMPLE
     workflow.ps1 escalate -Slug 001 -Reason "outbox replaced by direct write" `
         -Brief ".sda/workflows/001. const-refactoring/escalations/001. 2026-09-15_14-20-dev-to-design.md"
 
@@ -89,6 +99,8 @@ param(
     [string] $Slug,
 
     [string] $At,
+
+    [string] $BranchType,
 
     [string] $Field,
 
@@ -110,6 +122,7 @@ $ErrorActionPreference = 'Stop'
 
 $StageNames = @('story', 'design', 'dev', 'ready')
 $StartableStages = @('story', 'design', 'dev')
+$BranchTypes = @('feature', 'fix', 'chore', 'refactor', 'docs', 'test')
 # One artifact per stage. 'ready' has no artifact of its own.
 $StageArtifacts = @{
     'story'  = 'user-story.md'
@@ -240,6 +253,15 @@ function Read-State([string]$folder) {
             Fail "workflow cannot be read because $file has an unknown start stage '$($startProp.Value)'"
         }
     }
+
+    # The branch is <type>/<slug>; the type set is validated at init only, so a
+    # type added later never invalidates containers already on disk.
+    $branchProp = $state.PSObject.Properties['branch']
+    if ($null -ne $branchProp -and -not [string]::IsNullOrEmpty([string]$branchProp.Value)) {
+        if ([string]$branchProp.Value -cnotmatch '^[a-z]+/[a-z0-9]+(-[a-z0-9]+)*$') {
+            Fail "workflow cannot be read because $file has an invalid branch '$($branchProp.Value)'"
+        }
+    }
     return $state
 }
 
@@ -295,6 +317,33 @@ function Get-ArtifactLabel([string]$stage) {
     return "$($StageArtifacts[$stage]) does not exist; produce it first"
 }
 
+# git reports failures on stderr and PS 5.1 turns unredirected native stderr into
+# a terminating error under $ErrorActionPreference='Stop', so it is continued here.
+function Invoke-Git([string[]]$argv) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $null = & git @argv 2>&1
+        return @{ code = $LASTEXITCODE }
+    } catch {
+        return @{ code = 1 }
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+# The container's branch, checked out at init so the work starts on it. A branch
+# that already exists is checked out instead of recreated, so an interrupted
+# init can be retried.
+function New-ContainerBranch([string]$branch) {
+    if ((Invoke-Git @('rev-parse', '--show-toplevel')).code -ne 0) {
+        Fail "init cannot create branch '$branch' because no git repository contains the workflow root"
+    }
+    if ((Invoke-Git @('checkout', '-b', $branch)).code -eq 0) { return }
+    if ((Invoke-Git @('checkout', $branch)).code -eq 0) { return }
+    Fail "init cannot create branch '$branch' because git could not check it out"
+}
+
 $CommandList = 'init, list, current, read, advance, escalate, resolve'
 
 if (-not $Command) {
@@ -311,6 +360,14 @@ switch ($Command) {
         $StartStage = if ($At) { $At } else { 'story' }
         if ([array]::IndexOf($StartableStages, $StartStage) -lt 0) {
             Fail "init cannot create '$Slug' because '$StartStage' is not a valid start stage (story, design, or dev)"
+        }
+
+        $Branch = $null
+        if ($BranchType) {
+            if ([array]::IndexOf($BranchTypes, $BranchType) -lt 0) {
+                Fail "init cannot create '$Slug' because '$BranchType' is not a valid branch type (feature, fix, chore, refactor, docs, or test)"
+            }
+            $Branch = "$BranchType/$Slug"
         }
 
         $folders = @(Get-WorkflowFolders)
@@ -333,6 +390,9 @@ switch ($Command) {
         $folderName = "$id. $Slug"
         $folder = Join-Path $WorkflowsRoot $folderName
 
+        # The branch is checked out first: a failure here leaves no container.
+        if ($Branch) { New-ContainerBranch $Branch }
+
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
         New-Item -ItemType Directory -Force -Path (Join-Path $folder 'escalations') | Out-Null
         New-Item -ItemType Directory -Force -Path (Join-Path $folder 'assets') | Out-Null
@@ -345,8 +405,13 @@ switch ($Command) {
             start   = $StartStage
             notes   = [object[]]@()
         }
+        if ($Branch) { $state.Insert(5, 'branch', $Branch) }
         Write-State $folder $state
-        Write-Output "ok: workflow '$folderName' created -> '$StartStage'"
+        if ($Branch) {
+            Write-Output "ok: workflow '$folderName' created -> '$StartStage' on branch '$Branch'"
+        } else {
+            Write-Output "ok: workflow '$folderName' created -> '$StartStage'"
+        }
     }
 
     'list' {
@@ -383,6 +448,11 @@ switch ($Command) {
             exit 0
         }
 
+        if ($Field -eq 'branch' -and $null -eq $state.PSObject.Properties['branch']) {
+            Write-Output '-'
+            exit 0
+        }
+
         $prop = $state.PSObject.Properties[$Field]
         if ($null -eq $prop) {
             Fail "read cannot print '$Field' because '$Field' is not a workflow field"
@@ -409,9 +479,16 @@ switch ($Command) {
         $startIndex = Get-StageIndex $startName
         $deepest = Get-DeepestOpen $state
 
+        $branchName = '-'
+        $branchProp = $state.PSObject.Properties['branch']
+        if ($null -ne $branchProp -and -not [string]::IsNullOrEmpty([string]$branchProp.Value)) {
+            $branchName = [string]$branchProp.Value
+        }
+
         Write-Output "workflow '$folderName'"
         Write-Output "start=$startName"
         Write-Output "stage=$($state.stage)"
+        Write-Output "branch=$branchName"
         Write-Output 'stages'
         foreach ($stageName in $StageNames) {
             $i = Get-StageIndex $stageName

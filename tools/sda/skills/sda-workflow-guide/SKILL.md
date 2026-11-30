@@ -6,9 +6,9 @@ description: "Workflow layer for SDA — the fixed container paths, the workflow
 # Workflow layer
 
 A workflow is a numbered container (`.sda/workflows/<NNN>. <slug>/`) holding one issue's
-artifacts plus script-written state (`workflow.json`). This skill is the whole workflow layer —
-the CLI, the layout, the gate, and the steps of each role. Your role's specifics live in its
-card:
+artifacts plus script-written state (`workflow.json`), created on its own branch
+(`<type>/<slug>`). This skill is the whole workflow layer — the CLI, the layout, the gate, and
+the steps of each role. Your role's specifics live in its card:
 
 | Role | Agent | Card |
 |---|---|---|
@@ -38,12 +38,14 @@ Nothing about the workflow layer is configurable.
   name (`<NNN>. <slug>`).
 - Told a container that does not exist → **stop and ask**; never create one — the
   orchestrator's `init` is the only creator.
-- Read `<wf>/issue.md` first — it names the issue and the artifact paths.
+- Read `<wf>/issue.md` first — it names the issue, the container's branch, and the artifact
+  paths.
 
 ## Stage gate
 
 Before any work, run `current`. `stage=` is not your stage → **refuse**: report the stage and
 stop — its owner runs first. A `gap=<stage>` line means that stage's artifact is absent.
+`branch=` names the container's branch — all work lands there; never switch it.
 
 ## CLI
 
@@ -59,9 +61,9 @@ never read the script's source — this table is the full interface. On `error=.
 | Command | PowerShell | Bash/zsh | What it gives you |
 |---|---|---|---|
 | `list` | `{workflow} list` | `{workflow} list` | one line per container; marks the deepest open escalation |
-| `current` | `{workflow} current -slug <folder>` | `{workflow} current --slug <folder>` | `stage=`, any `gap=<stage>`, open escalation (`owner`, `reason`, `brief`) |
-| `read` | `{workflow} read -slug <folder> [-field <id\|slug\|created\|stage\|start\|notes>]` | `{workflow} read --slug <folder> [--field <id\|slug\|created\|stage\|start\|notes>]` | one state field, or the whole state |
-| `init` | `{workflow} init -slug <slug> [-at <story\|design\|dev>]` | `{workflow} init --slug <slug> [--at <story\|design\|dev>]` | creates the container, its `escalations/` folder, and `workflow.json`, starting at the given stage (default `story`) |
+| `current` | `{workflow} current -slug <folder>` | `{workflow} current --slug <folder>` | `stage=`, `branch=`, any `gap=<stage>`, open escalation (`owner`, `reason`, `brief`) |
+| `read` | `{workflow} read -slug <folder> [-field <id\|slug\|created\|stage\|start\|branch\|notes>]` | `{workflow} read --slug <folder> [--field <id\|slug\|created\|stage\|start\|branch\|notes>]` | one state field, or the whole state |
+| `init` | `{workflow} init -slug <slug> [-branch-type <feature\|fix\|chore\|refactor\|docs\|test>] [-at <story\|design\|dev>]` | `{workflow} init --slug <slug> [--branch-type <feature\|fix\|chore\|refactor\|docs\|test>] [--at <story\|design\|dev>]` | creates the container, its `escalations/` folder, its branch (`<type>/<slug>`, checked out), and `workflow.json`, starting at the given stage (default `story`) |
 | `advance` | `{workflow} advance -slug <folder>` | `{workflow} advance --slug <folder>` | forward exactly one stage |
 | `escalate` | `{workflow} escalate -slug <folder> [-to <stage>] -reason <text> -brief <path>` | `{workflow} escalate --slug <folder> [--to <stage>] --reason <text> --brief <path>` | back one or more stages |
 | `resolve` | `{workflow} resolve -slug <folder> -id <E#> -report <text>` | `{workflow} resolve --slug <folder> --id <E#> --report <text>` | close the open escalation, forward one |
@@ -120,7 +122,7 @@ exists (`gap=<stage>` means that stage's artifact is absent).
 | File | Path |
 |---|---|
 | containers | `.sda/workflows/<NNN>. <slug>/` |
-| issue.md (entry) | `<wf>/issue.md` |
+| issue.md (entry) | `<wf>/issue.md` — container name, branch, artifact paths, issue |
 | assets (orchestrator) | `<wf>/assets/` |
 | story artifact — `sda-ba` | `<wf>/user-story.md` |
 | design artifact — `sda-design` | `<wf>/design/design.md` |
