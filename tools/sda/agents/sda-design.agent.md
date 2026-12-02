@@ -152,7 +152,7 @@ not hold produces no file.
 | Whole-system altitude, or the change sets or alters a cross-cutting rule | Whole-system shape, subprojects, boundaries, cross-cutting rules, ubiquitous language | `architecture.md`, `vocabulary.md` | `{docsSkill}`'s architecture and vocabulary files |
 | The decision passes the `{docsSkill}` ADR warrant | Which direction was chosen and why | an ADR | `{docsSkill}`'s ADR schema |
 | A settled direction yields a rule to follow | How to apply it — the rule | a convention | `{docsSkill}`'s convention schema |
-| A flow's `Path` names it | The components, their levels, and their status | `design/components.md` | `component-schema.md` |
+| A flow's `Path` names it | The components, their subprojects, levels, and status | `design/components.md` | `component-schema.md` |
 | A flow's `Path` changes owning component | The seams, each with its spec | `design/contracts.md` | `contract-schema.md` |
 | The change touches observable behaviour — alters it, or must preserve it | One flow per file | `design/flows/<NN>-<slug>.md` | `flow-schema.md` |
 | Always | The overall design and the folder's index — the entry point | `design/design.md` | `design-record-schema.md` |

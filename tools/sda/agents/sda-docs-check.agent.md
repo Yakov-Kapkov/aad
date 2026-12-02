@@ -232,6 +232,7 @@ own each file's form; these checks span files and no single file can show them:
 | Check | Verdict |
 |---|---|
 | a component a flow's `Path` names that `components.md` lacks, or a row no flow crosses | flag — cite both |
+| a component row whose subproject the repo does not show | flag — cite both |
 | one operation under two names across flows, or one stored state with two meanings | flag — cite both |
 | a harness entry a pseudo-test relies on that is no component row | flag |
 | a name used in a pseudo-test body that is no component row and no harness entry | flag — cite both |
