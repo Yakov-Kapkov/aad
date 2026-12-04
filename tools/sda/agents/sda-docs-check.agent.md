@@ -1,7 +1,7 @@
 ---
 name: sda-docs-check
 description: "Read-only verifier of docs vs reality: the global + per-subproject docs tree, the convention, ADR, and requirements trees, drift, the design entry's altitude rules and design-folder consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list). Use when: checking the docs, auditing the AI readme, after a design update, or verifying the files an implementation session just wrote. Check-and-report only; never fixes."
-argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tree, or pass a design-entry path. Optionally pass an expected docs structure, or "use the default".
+argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tree, or pass a design-entry path. Optionally pass an expected docs structure, or "use the default". For a design re-verify round, pass scope "design" plus the entry path.
 tools: ["read", "search", "execute", "agent"]
 agents: ["sda-code-explore"]
 model: Claude Sonnet 5
@@ -93,8 +93,12 @@ Access all files below by exact path from the repo root — never search for the
 
 | Scope | Runs | Use when |
 |---|---|---|
+| `design` | Stage 5 only — the entry's altitude, the folder's cross-file consistency, and the spec disposition of every seam | Re-verifying a design folder after a fix round. Caller passes the design-entry path. |
 | `targeted` | Stages 1 + 3 only, limited to the caller's file list | After an implementation session writes files. Caller passes the exact files written. |
-| `full` (default) | All stages | Design-time audit, or the user says "check the docs". |
+| `full` (default) | All stages | First design-folder verification, design-time audit, or the user says "check the docs". |
+
+**Design scope:** the caller's entry path is the only input. A design session runs `full` once,
+then `design` on every re-verify round — never a second-guess of that first run.
 
 **Targeted scope:** for each passed file, verify placement per the doc tree
 (Stage 1) and every fact it states — symbol names, paths, flags, config/env
@@ -219,7 +223,7 @@ no code fence, no path token that is not a `.md` link. Judge the rest yourself:
 
 | Check | Verdict |
 |---|---|
-| symbol or type names present | below altitude — flag |
+| a symbol name present — any class the altitude trigger names | below altitude — flag |
 | schema field name, config key, or SQL present | below altitude — flag |
 | *restates a convention or ADR doc* | **not checkable** — say so, never guess |
 
@@ -232,12 +236,14 @@ own each file's form; these checks span files and no single file can show them:
 | Check | Verdict |
 |---|---|
 | a component a flow's `Path` names that `components.md` lacks, or a row no flow crosses | flag — cite both |
+| a `components.md` or `contracts.md` row order that differs from the flows' read order | flag — cite both |
 | a component row whose subproject the repo does not show | flag — cite both |
 | one operation under two names across flows, or one stored state with two meanings | flag — cite both |
 | a harness entry a pseudo-test relies on that is no component row | flag |
 | a name used in a pseudo-test body that is no component row and no harness entry | flag — cite both |
 | a flow whose pseudo-tests prove fewer failure modes than its `failure outcome` names | flag |
 | a seam marked `Spec: none` whose guarantee decides a field, an error code, or a stored state | flag — the shape has no home |
+| a `create` seam whose spec file now exists | not a finding — judge disposition against the design's starting state |
 | `## Open questions` empty while a finding above stands | flag |
 
 ## Stage 6 — Coverage (the artifact list)

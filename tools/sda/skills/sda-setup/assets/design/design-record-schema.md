@@ -144,7 +144,8 @@ location.
 - The implementation stage's goal: what must be observably true when the change is done.
 - Written from two sources: the requirement — a user-story scenario, or an `issue.md` item
   when no story exists — and the design this record settles.
-- Each criterion cites the source line it comes from. The chain is criterion → flow →
+- Each criterion cites the source line it comes from — the line the source text itself begins on,
+  never its section heading; verify the line, never assume it. The chain is criterion → flow →
   pseudo-test; cite, never restate, and let a flow file carry the next link.
 - One line per criterion: id + the outcome, in design language. Add implementation detail
   only when the criterion cannot be stated without it.
@@ -225,8 +226,14 @@ Walk the list — do not recall it.
 
 ### 4. Altitude trigger
 
-The test is mechanical — a line is below altitude if it contains a **source** file path, a symbol
-name, a code fence, a schema field name, a config key, or SQL.
+The test is mechanical — a line is below altitude if it contains:
+
+- a **source** file path;
+- a symbol name of any class — `snake_case` identifier, `camelCase` variable, `PascalCase` type,
+  class, or component name;
+- a code fence, a schema field name, a config key, or SQL.
+
+Scan every class, not only the one a finding named — a rewrite that clears one leaves the rest.
 
 Documentation references are the exception: a relative `.md` link to a readme, a docs topic
 file, a requirement entry, a convention doc, or an ADR doc is **navigation**, and the record

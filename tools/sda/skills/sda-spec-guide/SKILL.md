@@ -23,6 +23,10 @@ A spec is a **constraint** the downstream stages conform to. A task therefore
 records its own boundary change as an **anchored delta** into a spec that
 already exists — never as a new file.
 
+That rule binds a **later** session amending an existing spec. The session that
+originates a spec creates it — `contract-schema.md` owns the disposition field and
+judges it against the state the design started from.
+
 Who may write what — the cross-agent ownership map — lives in the tool's
 `AGENTS.md` (`## Rules` → *Contract Spec Ownership*).
 

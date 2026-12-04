@@ -59,8 +59,11 @@ Example — `ChallengeService` calls `CoinLedger`:
   wrong value. Assert the expected value.
 - **Never interface copy** — a sentence shown to a user. A wording change then fails an unrelated
   test; assert the key or the state.
-- **Never a choice nobody made** — absent vs `null`, a frozen clock, an ordering tie. That is a
-  design decision: put it to the design, then assert it.
+- **Never a choice nobody made** — a frozen clock, an ordering tie, a tie-break or default nobody
+  decided. That is a design decision: put it to the design, then assert it.
+- **Never an absence marker the design did not name** — "absent" leaves the marker open: `null`,
+  `undefined`, a missing key, and an empty value are four different claims. Assert the one the
+  design chose; none chosen → ask, and record it in the seam's guarantee before asserting.
 - **Never a literal where the source of truth already holds the value** — derive it; two copies
   drift.
 - **Never a restatement of a written requirement** — cite it; a copy is what drifts.

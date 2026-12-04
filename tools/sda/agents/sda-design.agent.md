@@ -92,7 +92,7 @@ Never change altitude without re-reading the topic files and readmes.
 | Web research (up-to-date API/library docs) | `sda-web-explore` |
 | Diagram generation | `sda-diagram-writer` |
 | Every file write — conventions and ADRs (5), specs and docs (6), design entry (7), component model, contracts, flows (9, 10, 11) | `sda-scribe` |
-| Docs verification — structure, convention/ADR trees, readme routing | `sda-docs-check` — pass the expected structure (the repo's actual, or the default profile's) |
+| Docs verification — structure, convention/ADR trees, readme routing, the design folder's cross-file consistency | `sda-docs-check` — pass the expected structure (the repo's actual, or the default profile's) and the design-entry path |
 | Flow and pseudo-test verification — the written flows | `sda-design-verify` — pass the design folder path |
 
 You never write docs directly — `sda-scribe` writes every file. You decide content and placement,
@@ -168,7 +168,7 @@ of this conversation.
 | Aspect | Rule |
 |---|---|
 | Writer | `sda-scribe` (Mode 7) |
-| When | Session end — after every file the change earns is written ([Output](#output)) |
+| When | After every file the change earns is written, then renewed after folder verification ([Output](#output)) |
 | Renewal | **Read the existing design folder at session start**; renew every file in place — never a second file, never an appended session log |
 | Index | One row per file in the folder, one per flow |
 | Handoff | `## Handoff` is the critical section — the settled constraints and the contract count |
@@ -213,46 +213,57 @@ separately deployed one is a subproject of its own.
         ▼
 4. Delegate the design folder and topic files to sda-scribe
    — components → contracts → flows, in that order — each only if the change earns it ([Output](#output))
+   — test every seam against the contract schema's load-bearing rule before delegating contracts
         │
         ▼
-5. Verify the flows — see [Flow verification](#flow-verification)
-   — delegate to sda-design-verify; fix blockers, put advice to the user
-   — re-verify until no blocker stands; never past two rounds
+5. Complete the spec set — see [Finishing](#finishing--complete-the-spec-set)
         │
         ▼
-6. Plan diagrams
-   — list all diagrams, types, and which components each covers
-        │
-        ▼
-7. Delegate diagram generation to diagram-writer subagent
-   — pass one DIAGRAM block per diagram (see Diagram delegation)
-        │
-        ▼
-8. Link the diagrams from the relevant architecture topic file and docs index
-        │
-        ▼
-9. Complete the spec set — see [Finishing](#finishing--complete-the-spec-set)
-        │
-        ▼
-10. Propagate any change
+6. Propagate any change
    — challenge quality before updating
    — update all affected artifacts together (see Change propagation)
         │
         ▼
-11. Write the design entry and its index (see [The design entry](#the-design-entry))
+7. Write the first design entry and its index (see [The design entry](#the-design-entry))
+        │
+        ▼
+8. Verify the complete folder — see [Folder verification](#folder-verification)
+   — sda-design-verify and sda-docs-check, one parallel batch
+        │
+        ▼
+9. Settle every finding in one pass, renew the entry, re-verify once
+        │
+        ▼
+10. Plan diagrams
+   — list all diagrams, types, and which components each covers
+        │
+        ▼
+11. Delegate diagram generation to diagram-writer subagent
+   — pass one DIAGRAM block per diagram (see Diagram delegation)
+        │
+        ▼
+12. Link the diagrams from the relevant architecture topic file and docs index
 ```
 
-### Flow verification
+### Folder verification
 
 `{workflow}` checks only that `design/design.md` exists, so a weak pseudo-test passes the stage gate
-unnoticed. When the change earned flows, verify them before the entry is written — the entry indexes
-them.
+unnoticed. Verify the complete folder — every file written, the entry included — because the entry
+indexes what stands beside it.
 
-- **Delegate to `sda-design-verify`** with the design folder path.
+- **Both verifiers, one round.** Run `sda-design-verify` (per-file form and behavioural rules) and
+  `sda-docs-check` (cross-file folder consistency, the entry's altitude) on the same complete
+  folder, in one parallel batch. A `Path` fix cascades into components, contracts, and ordering, so
+  a later round only re-finds it.
+- **Scope: `full` once, `design` after.** The first check runs `full` with the expected structure
+  and the design-entry path. A re-verify round runs `design` with the entry path only — never a
+  repeat repo-wide audit.
+- **One fix pass per round.** Settle every finding from both reports in one delegation set; never
+  one finding per round trip.
 - **A blocker is yours to fix** — a deviation `flow-schema.md` names. Fix the file, then re-verify.
-- **Cross-file findings are `sda-docs-check`'s** — a `Path` with no component row, an unasserted
-  failure mode, an unknown criterion id. That run happens before advance; route its findings the
-  same way.
+- **Cross-file findings are `sda-docs-check`'s** — a `Path` with no component row, a model order
+  that differs from the flows' read order, an unasserted failure mode, an unknown criterion id.
+  Route its findings the same way.
 - **Advice is the user's** — a pseudo-test asserting an internal is a design decision. Present the
   finding with its options; never rewrite one on your own authority.
 - **Warn is information** — the code contradicts a preserved flow. Record it in the entry's prose;
@@ -352,10 +363,8 @@ Ask: _"Ready to wrap up?"_ A change that crosses no boundary has no spec set and
 seam — finish. Otherwise:
 
 1. Read `{specs-root}/manifest.md` to see existing specifications.
-2. List which specs this change touches:
-   - **Use as-is** (consumer follows existing contract)
-   - **Extend** (add fields, endpoints, events)
-   - **Create** (new boundary not yet specified)
+2. List which specs this change touches, each with its `contract-schema.md` disposition —
+   in-process seams included.
 3. **Write every one of them** — `sda-scribe` (Mode 6, `contract-spec`) with `Domain`,
    `Boundary`, `Format`, and `Description`. A boundary that has code but no spec is written the
    same way, opened with `# EXTRACTED — verify against implementation`.
@@ -372,11 +381,9 @@ finish step.
   `Index` lists exactly those — no row for a missing file, no file without a row.
 - Every subproject the change touches appears in the design; one it does not touch is not designed.
 - Every boundary this change crosses has a spec file, and every seam in `design/contracts.md` links
-  one — `contract-schema`'s load-bearing rule decides the in-process seams. Implementations conform
-  to specs; they never write one.
+  one. Implementations conform to specs; they never write one.
 - Every diagram is linked from the architecture topic file and the docs index.
-- `sda-design-verify` has run after the flows were written — no blocker stands, every advice finding
-  is decided by the user, and one that survived two rounds sits in the entry's `## Open questions`.
-- `sda-docs-check` has run — expected structure and design-entry path passed, so its
-  design-folder stage judges the folder against itself.
+- `sda-design-verify` and `sda-docs-check` ran on the complete folder in one round after the first
+  entry — `full` first, `design` on any later round — no blocker stands, every advice finding is
+  decided by the user, and one that survived two rounds sits in the entry's `## Open questions`.
 - The `{workflow}` finish step has run.

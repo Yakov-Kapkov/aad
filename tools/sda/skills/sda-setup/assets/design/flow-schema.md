@@ -71,7 +71,7 @@ real tests during implementation, and nothing here is executed.
 - A handful per flow — past about seven, the flow is probably two flows. Raise it; never drop a
   pseudo-test to meet the count.
 - No source file path, no config key, no SQL, no production implementation.
-- Untagged fence. Never executed, never treated as a source file.
+- Untagged fence — never a language tag. Never executed, never treated as a source file.
 - Omit imports, framework test structure, setup/teardown, fixtures, and mock construction. Keep
   the act, the assertion, and the component and seam.
 
