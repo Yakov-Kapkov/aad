@@ -1,7 +1,7 @@
 ---
 name: sda-docs-check
-description: "Read-only verifier of docs vs reality: the global + per-subproject docs tree, the convention, ADR, and requirements trees, drift, the design entry's altitude rules and design-folder consistency, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list). Use when: checking the docs, auditing the AI readme, after a design update, or verifying the files an implementation session just wrote. Check-and-report only; never fixes."
-argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tree, or pass a design-entry path. Optionally pass an expected docs structure, or "use the default". For a design re-verify round, pass scope "design" plus the entry path.
+description: "Read-only verifier of docs vs reality: the global + per-subproject docs tree, the convention, ADR, and requirements trees, drift, the design entry's altitude rules, design-folder consistency and its conformance to the caller's conventions and ADRs, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list). Use when: checking the docs, auditing the AI readme, after a design update, or verifying the files an implementation session just wrote. Check-and-report only; never fixes."
+argument-hint: Say "check the docs", point at a conventions/ADRs/requirements tree, or pass a design-entry path. Optionally pass an expected docs structure, or "use the default". For a design re-verify round, pass scope "design" plus the entry path. Pass the convention/ADR paths the design must conform to.
 tools: ["read", "search", "execute", "agent"]
 agents: ["sda-code-explore"]
 model: Claude Sonnet 5
@@ -93,12 +93,13 @@ Access all files below by exact path from the repo root — never search for the
 
 | Scope | Runs | Use when |
 |---|---|---|
-| `design` | Stage 5 only — the entry's altitude, the folder's cross-file consistency, and the spec disposition of every seam | Re-verifying a design folder after a fix round. Caller passes the design-entry path. |
+| `design` | Stage 5 only — the entry's altitude, the folder's cross-file consistency, its conformance to the caller's recorded rules, and the spec disposition of every seam | Re-verifying a design folder after a fix round. Caller passes the design-entry path and the recorded rule paths. |
 | `targeted` | Stages 1 + 3 only, limited to the caller's file list | After an implementation session writes files. Caller passes the exact files written. |
 | `full` (default) | All stages | First design-folder verification, design-time audit, or the user says "check the docs". |
 
-**Design scope:** the caller's entry path is the only input. A design session runs `full` once,
-then `design` on every re-verify round — never a second-guess of that first run.
+**Design scope:** the caller's entry path and recorded rule paths are the only input. A design
+session runs `full` once, then `design` on every re-verify round — never a second-guess of that
+first run.
 
 **Targeted scope:** for each passed file, verify placement per the doc tree
 (Stage 1) and every fact it states — symbol names, paths, flags, config/env
@@ -124,6 +125,12 @@ or incomplete, ask the caller before verifying.
 
 The default profile is a **proposal**. Never report a repo as failing for
 keeping a layout it declared.
+
+## Input — recorded rules
+
+Alongside the entry path the caller may pass the convention and ADR paths the design must
+conform to — the change's scope, never the whole tree. No paths passed → report
+`no recorded rules — conformance skipped` in Stage 5. Never infer a rule the caller did not pass.
 
 ## Communication style — mandatory
 
@@ -246,6 +253,14 @@ own each file's form; these checks span files and no single file can show them:
 | a `create` seam whose spec file now exists | not a finding — judge disposition against the design's starting state |
 | `## Open questions` empty while a finding above stands | flag |
 
+Then judge the folder against the recorded rules — one verdict per passed path, never a sweep of
+rules the caller did not name:
+
+| Check | Verdict |
+|---|---|
+| the design contradicts a passed convention or ADR | `blocker` — cite the rule's file and the design line |
+| a passed rule governs a seam, boundary, or failure mode the design never mentions | `not checkable` — absent coverage leaves nothing to cite |
+
 ## Stage 6 — Coverage (the artifact list)
 
 Walk the artifact list in the `is-repo-ai-friendly` skill — one level at a time
@@ -288,6 +303,7 @@ Skip an artifact the repo's declaration records as not having.
 ### Design folder
 {script output}
 - {judgement finding, or "not checkable"}
+- {convention or ADR path}: says {X} — design says {Y} at {design file:line}
 
 ### Coverage
 | Level | Artifact | Status | Where |

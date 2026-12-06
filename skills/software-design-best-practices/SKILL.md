@@ -1,6 +1,6 @@
 ---
 name: software-design-best-practices
-description: "Software design best practices reference. Load whenever a design is being shaped or pressure-tested, and before creating development specifications or making structural decisions during implementation. Settling an interface shape, an error code, a stored shape, a data model, a layer boundary, or a UI structure means loading it. Contains a route table mapping topic areas (web API, database, UI, layers) to language-agnostic best-practice files. Do NOT use for: trivial bug fixes with no design impact, pure refactoring without structural changes, or documentation-only tasks."
+description: "Language-agnostic software design best-practice reference, organized as a two-level route table (web API, database, UI, layers). Load while a design is being shaped or pressure-tested, and before any implementation decision that changes structure. Settling an interface shape, an error strategy, a stored shape, a data model, a layer boundary, or a UI structure means loading it — whether the design is being proposed or a written one is being verified. Contains no language- or framework-specific rules. Do NOT use for: trivial fixes with no design impact, behaviour-preserving refactors, or documentation-only tasks."
 ---
 
 # Software Design Best Practices
@@ -16,6 +16,7 @@ language or framework.
 ## When to Use
 
 - Pressure-testing a design — any round that settles a shape, a boundary, or a failure mode
+- Verifying a written design or spec against design principles
 - Creating a development specification
 - Making architectural decisions during implementation
 - Reviewing code for design-level issues
@@ -70,6 +71,7 @@ codebase violates a practice:
 - The user decides whether to adopt, defer, or decline.
 - When flagging, always state: the rule, the observed deviation,
   and the recommended change.
+- On a written design, a deviation is advice, never a blocker.
 
 ### 3. Language-agnostic → language-specific
 

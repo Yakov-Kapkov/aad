@@ -2,8 +2,8 @@
 
 A Copilot skill that provides language-agnostic design best practices
 organized by topic area via a two-level route table. Consulted while a design
-is pressure-tested, and before creating development specifications or making
-architectural decisions during implementation.
+is pressure-tested or verified, and before creating development specifications
+or making architectural decisions during implementation.
 
 ---
 
@@ -35,6 +35,12 @@ Or to review existing code for design issues:
 
 ```
 Review this code against design best practices.
+```
+
+Or to verify a written design:
+
+```
+Verify this design against design best practices.
 ```
 
 ---

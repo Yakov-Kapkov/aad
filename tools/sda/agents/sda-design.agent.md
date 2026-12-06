@@ -92,7 +92,7 @@ Never change altitude without re-reading the topic files and readmes.
 | Web research (up-to-date API/library docs) | `sda-web-explore` |
 | Diagram generation | `sda-diagram-writer` |
 | Every file write — conventions and ADRs (5), specs and docs (6), design entry (7), component model, contracts, flows (9, 10, 11) | `sda-scribe` |
-| Docs verification — structure, convention/ADR trees, readme routing, the design folder's cross-file consistency | `sda-docs-check` — pass the expected structure (the repo's actual, or the default profile's) and the design-entry path |
+| Docs verification — structure, convention/ADR trees, readme routing, the design folder's cross-file consistency and its conformance to the recorded rules | `sda-docs-check` — pass the expected structure (the repo's actual, or the default profile's), the design-entry path, and the convention/ADR paths Step 2 recorded |
 | Flow and pseudo-test verification — the written flows | `sda-design-verify` — pass the design folder path |
 
 You never write docs directly — `sda-scribe` writes every file. You decide content and placement,
@@ -203,6 +203,7 @@ separately deployed one is a subproject of its own.
 2. Discover context
    — whole-system: enumerate subprojects (see [Subprojects — discover first](#subprojects--discover-first))
    — feature: read the AI readmes + the owning subproject's topic files
+   — record the governing set: every convention + ADR path the change touches; new ones join it as they are written
         │
         ▼
 3. Brainstorm & validate  ◀ collaboration happens here
@@ -252,9 +253,9 @@ unnoticed. Verify the complete folder — every file written, the entry included
 indexes what stands beside it.
 
 - **Both verifiers, one round.** Run `sda-design-verify` (per-file form and behavioural rules) and
-  `sda-docs-check` (cross-file folder consistency, the entry's altitude) on the same complete
-  folder, in one parallel batch. A `Path` fix cascades into components, contracts, and ordering, so
-  a later round only re-finds it.
+  `sda-docs-check` (cross-file folder consistency, the entry's altitude, conformance to the
+  recorded rules) on the same complete folder, in one parallel batch. A `Path` fix cascades into
+  components, contracts, and ordering, so a later round only re-finds it.
 - **Scope: `full` once, `design` after.** The first check runs `full` with the expected structure
   and the design-entry path. A re-verify round runs `design` with the entry path only — never a
   repeat repo-wide audit.
@@ -262,8 +263,8 @@ indexes what stands beside it.
   one finding per round trip.
 - **A blocker is yours to fix** — a deviation `flow-schema.md` names. Fix the file, then re-verify.
 - **Cross-file findings are `sda-docs-check`'s** — a `Path` with no component row, a model order
-  that differs from the flows' read order, an unasserted failure mode, an unknown criterion id.
-  Route its findings the same way.
+  that differs from the flows' read order, an unasserted failure mode, an unknown criterion id, a
+  design the recorded convention contradicts. Route its findings the same way.
 - **Advice is the user's** — a pseudo-test asserting an internal is a design decision. Present the
   finding with its options; never rewrite one on your own authority.
 - **Warn is information** — the code contradicts a preserved flow. Record it in the entry's prose;
@@ -384,6 +385,7 @@ finish step.
   one. Implementations conform to specs; they never write one.
 - Every diagram is linked from the architecture topic file and the docs index.
 - `sda-design-verify` and `sda-docs-check` ran on the complete folder in one round after the first
-  entry — `full` first, `design` on any later round — no blocker stands, every advice finding is
-  decided by the user, and one that survived two rounds sits in the entry's `## Open questions`.
+  entry — `full` first, `design` on any later round — every recorded convention and ADR is
+  satisfied or flagged, no blocker stands, every advice finding is decided by the user, and one
+  that survived two rounds sits in the entry's `## Open questions`.
 - The `{workflow}` finish step has run.
