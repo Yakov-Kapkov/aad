@@ -73,6 +73,9 @@ $SkillMaps = @(
     @{ Name = 'sda-setup';                     RepoDir = 'tools\sda\skills\sda-setup'                }
     @{ Name = 'sda-workflow-guide';            RepoDir = 'tools\sda\skills\sda-workflow-guide'       }
     @{ Name = 'sda-spec-guide';                RepoDir = 'tools\sda\skills\sda-spec-guide'           }
+    @{ Name = 'sda-dev';                       RepoDir = 'tools\sda\skills\sda-dev'                  }
+    @{ Name = 'sda-create-release-notes';      RepoDir = 'tools\sda\skills\sda-create-release-notes' }
+    @{ Name = 'development-workflow';          RepoDir = 'skills\development-workflow'               }
     @{ Name = 'cli-tool-scan';                 RepoDir = 'skills\cli-tool-scan'                      }
     @{ Name = 'standards-compliance';           RepoDir = 'skills\standards-compliance'               }
     @{ Name = 'software-design-best-practices'; RepoDir = 'skills\software-design-best-practices'     }
