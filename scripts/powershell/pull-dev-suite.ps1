@@ -75,7 +75,6 @@ $SkillMaps = @(
     @{ Name = 'sda-spec-guide';                RepoDir = 'tools\sda\skills\sda-spec-guide'           }
     @{ Name = 'cli-tool-scan';                 RepoDir = 'skills\cli-tool-scan'                      }
     @{ Name = 'standards-compliance';           RepoDir = 'skills\standards-compliance'               }
-    @{ Name = 'troubleshooting';                RepoDir = 'skills\troubleshooting'                    }
     @{ Name = 'software-design-best-practices'; RepoDir = 'skills\software-design-best-practices'     }
     @{ Name = 'is-repo-ai-friendly';            RepoDir = 'skills\is-repo-ai-friendly'                }
     @{ Name = 'make-repo-ai-friendly';          RepoDir = 'skills\make-repo-ai-friendly'              }

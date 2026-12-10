@@ -118,4 +118,4 @@ Only ❌ results produce flags — never a ✅, never an informational note.
 
 - ✅ **Always do:** run per-scope checks; classify regressions against the baseline; report facts only.
 - ⚠️ **Report and stop:** nothing to check; a check the repo does not provide.
-- 🚫 **Never do:** edit files; delegate; fix findings; suggest fixes; load troubleshooting guidance; ask questions.
+- 🚫 **Never do:** edit files; delegate; fix findings; suggest fixes; diagnose root causes; ask questions.

@@ -78,11 +78,11 @@ function New-Fixture {
     Write-Text (Join-Path $Repo 'tools\sda\prompts\sda.setup.prompt.md') 'setup v1'
     Write-Text (Join-Path $Repo 'agents\commit\commit.agent.md')         "---`nname: commit`nmodel: Claude Haiku 4.5`n---`nCOMMIT-BODY`n"
     Write-Text (Join-Path $Repo 'prompts\commit\commit.prompt.md')       'commit v1'
-    Write-Text (Join-Path $Repo 'skills\troubleshooting\SKILL.md')       'trouble v1'
-    Write-Text (Join-Path $Repo 'skills\troubleshooting\assets\deep.md') 'deep v1'
-    Write-Text (Join-Path $Repo 'skills\troubleshooting\assets\legacy.md') 'repo only'
-    Write-Text (Join-Path $Repo 'skills\troubleshooting\_installation\powershell\install.ps1') 'canary-repo'
-    Write-Text (Join-Path $Repo 'skills\troubleshooting\_helper.Tests.ps1') 'repo-only test'
+    Write-Text (Join-Path $Repo 'skills\design-partner\SKILL.md')       'trouble v1'
+    Write-Text (Join-Path $Repo 'skills\design-partner\assets\deep.md') 'deep v1'
+    Write-Text (Join-Path $Repo 'skills\design-partner\assets\legacy.md') 'repo only'
+    Write-Text (Join-Path $Repo 'skills\design-partner\_installation\powershell\install.ps1') 'canary-repo'
+    Write-Text (Join-Path $Repo 'skills\design-partner\_helper.Tests.ps1') 'repo-only test'
     Write-Text (Join-Path $Repo 'tools\sda\skills\sda-setup\SKILL.md')   'setup skill v1'
 
     # Installed-side artifacts (what a .copilot folder holds)
@@ -95,11 +95,11 @@ function New-Fixture {
     Write-Text (Join-Path $Base 'agents\commit.agent.md')       "---`nname: commit`nmodel: Claude Opus 4 (Copilot)`n---`nCOMMIT-BODY`n"
     Write-Text (Join-Path $Base 'prompts\commit.prompt.md')     'commit v1'
     Write-Text (Join-Path $Base 'skills\sda-setup\SKILL.md')    'setup skill v2'
-    Write-Text (Join-Path $Base 'skills\troubleshooting\SKILL.md') 'trouble v2'
-    Write-Text (Join-Path $Base 'skills\troubleshooting\assets\deep.md') 'deep v1'
-    Write-Text (Join-Path $Base 'skills\troubleshooting\assets\extra.md') 'extra v1'
-    Write-Text (Join-Path $Base 'skills\troubleshooting\_installation\powershell\install.ps1') 'canary-source'
-    Write-Text (Join-Path $Base 'skills\troubleshooting\_helper.Tests.ps1') 'installed test'
+    Write-Text (Join-Path $Base 'skills\design-partner\SKILL.md') 'trouble v2'
+    Write-Text (Join-Path $Base 'skills\design-partner\assets\deep.md') 'deep v1'
+    Write-Text (Join-Path $Base 'skills\design-partner\assets\extra.md') 'extra v1'
+    Write-Text (Join-Path $Base 'skills\design-partner\_installation\powershell\install.ps1') 'canary-source'
+    Write-Text (Join-Path $Base 'skills\design-partner\_helper.Tests.ps1') 'installed test'
     Write-Text (Join-Path $Base 'skills\unknown-skill\SKILL.md') 'other project skill'
 
     return @{ Repo = $Repo; Base = $Base }
@@ -124,12 +124,12 @@ Assert-True (-not (Test-Path (Join-Path $F.Repo 'agents\ts-tutor.agent.md'))) 'u
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-body.agent.md') 'model: beta' 'body line starting with model: is pulled'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\prompts\sda.new.prompt.md')   'new prompt' 'new prompt added'
 Assert-FileContains (Join-Path $F.Repo 'agents\commit\commit.agent.md')         'model: Claude Haiku 4.5' 'model-only change skipped'
-Assert-FileContains (Join-Path $F.Repo 'skills\troubleshooting\SKILL.md')       'trouble v2' 'updated skill file pulled'
-Assert-FileContains (Join-Path $F.Repo 'skills\troubleshooting\assets\extra.md') 'extra v1' 'new skill file added'
+Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\SKILL.md')       'trouble v2' 'updated skill file pulled'
+Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\assets\extra.md') 'extra v1' 'new skill file added'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\skills\sda-setup\SKILL.md')   'setup skill v2' 'sda skill pulled'
-Assert-True (Test-Path (Join-Path $F.Repo 'skills\troubleshooting\assets\legacy.md')) 'repo-only file kept without -Prune'
-Assert-FileContains (Join-Path $F.Repo 'skills\troubleshooting\_installation\powershell\install.ps1') 'canary-repo' '_installation never overwritten'
-Assert-FileContains (Join-Path $F.Repo 'skills\troubleshooting\_helper.Tests.ps1') 'repo-only test' 'Tests file never overwritten'
+Assert-True (Test-Path (Join-Path $F.Repo 'skills\design-partner\assets\legacy.md')) 'repo-only file kept without -Prune'
+Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\_installation\powershell\install.ps1') 'canary-repo' '_installation never overwritten'
+Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\_helper.Tests.ps1') 'repo-only test' 'Tests file never overwritten'
 Assert-True (-not (Test-Path (Join-Path $F.Repo 'skills\unknown-skill'))) 'unmapped skill not copied'
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -153,9 +153,9 @@ Assert-FileContains (Join-Path $F.Repo 'agents\commit\commit.agent.md') 'model: 
 # ══════════════════════════════════════════════════════════════════════════════
 Write-Host "`n== -Prune ==" -ForegroundColor Cyan
 Invoke-Pull $F -Prune
-Assert-True (-not (Test-Path (Join-Path $F.Repo 'skills\troubleshooting\assets\legacy.md'))) 'repo-only file pruned'
-Assert-True (Test-Path (Join-Path $F.Repo 'skills\troubleshooting\_installation\powershell\install.ps1')) '_installation survives -Prune'
-Assert-True (Test-Path (Join-Path $F.Repo 'skills\troubleshooting\_helper.Tests.ps1')) 'Tests file survives -Prune'
+Assert-True (-not (Test-Path (Join-Path $F.Repo 'skills\design-partner\assets\legacy.md'))) 'repo-only file pruned'
+Assert-True (Test-Path (Join-Path $F.Repo 'skills\design-partner\_installation\powershell\install.ps1')) '_installation survives -Prune'
+Assert-True (Test-Path (Join-Path $F.Repo 'skills\design-partner\_helper.Tests.ps1')) 'Tests file survives -Prune'
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 5. -WhatIf writes nothing

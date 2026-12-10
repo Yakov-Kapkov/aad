@@ -46,7 +46,6 @@ Reusable skills that extend agent capabilities.
 | [`software-design-best-practices`](skills/software-design-best-practices/README.md) | Route-table skill mapping topic areas (web API, database, UI, layers) to language-agnostic design best-practice files — consulted while a design is pressure-tested or verified, and at spec-creation and implementation time |
 | [`standards-compliance`](skills/standards-compliance/README.md) | Enforces project coding standards on all produced code changes — resolves conflicts between task descriptions and standards |
 | [`test-driven-design`](skills/test-driven-design/README.md) | Test-driven design for software designers — records the user's participant vocabulary, cuts the change into flows and groups the pseudo-tests under them, and pressure-tests the user's design against them |
-| [`troubleshooting`](skills/troubleshooting/) | Troubleshooting dictionary for unexpected command results — test failures, build errors, lint violations, runtime exceptions |
 
 ---
 

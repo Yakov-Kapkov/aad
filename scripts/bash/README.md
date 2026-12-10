@@ -62,13 +62,13 @@ chmod +x *.sh
 ./install-dev-suite.sh -t ./.copilot uninstall
 
 # Install a single skill to a custom location
-./install-skill.sh -n "troubleshooting" -t ./.copilot
+./install-skill.sh -n "design-partner" -t ./.copilot
 
 # Install a single tool to a custom location
 ./install-tool.sh -n "sda" -t ./.copilot
 
 # Install a single skill
-./install-skill.sh -n "troubleshooting"
+./install-skill.sh -n "design-partner"
 
 # Install a single tool
 ./install-tool.sh -n "sda"

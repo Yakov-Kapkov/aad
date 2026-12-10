@@ -74,7 +74,7 @@ if ($Action -eq 'uninstall') {
 
     # Skills
     $SkillsDst = Join-Path $TargetBase 'skills'
-    foreach ($Skill in @('sda-setup', 'sda-workflow-guide', 'sda-spec-guide', 'cli-tool-scan', 'sda-tool-check', 'standards-compliance', 'troubleshooting', 'software-design-best-practices', 'is-repo-ai-friendly', 'make-repo-ai-friendly', 'test-driven-design', 'design-partner', 'behavioural-tests')) {
+    foreach ($Skill in @('sda-setup', 'sda-workflow-guide', 'sda-spec-guide', 'cli-tool-scan', 'sda-tool-check', 'standards-compliance', 'software-design-best-practices', 'is-repo-ai-friendly', 'make-repo-ai-friendly', 'test-driven-design', 'design-partner', 'behavioural-tests')) {
         $Dir = Join-Path $SkillsDst $Skill
         if (Test-Path $Dir) { Remove-Item $Dir -Recurse -Force; Write-Host "  Removed skills\$Skill\" }
     }
@@ -153,10 +153,6 @@ if ($Exclude -notcontains 'commit') {
 # ── standards-compliance skill ───────────────────────────────────────────────
 Write-Host "`n== Installing standards-compliance skill ==" -ForegroundColor Yellow
 & (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'standards-compliance'
-
-# ── troubleshooting skill ────────────────────────────────────────────────────
-Write-Host "`n== Installing troubleshooting skill ==" -ForegroundColor Yellow
-& (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'troubleshooting'
 
 # ── software-design-best-practices skill ─────────────────────────────────────
 Write-Host "`n== Installing software-design-best-practices skill ==" -ForegroundColor Yellow

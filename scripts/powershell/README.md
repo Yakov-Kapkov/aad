@@ -65,13 +65,13 @@ cd <repo-root>/scripts/powershell
 .\install-dev-suite.ps1 -Action uninstall -TargetBase ".\.copilot"
 
 # Install a single skill to a custom location
-.\install-skill.ps1 -Name "troubleshooting" -TargetBase ".\.copilot"
+.\install-skill.ps1 -Name "design-partner" -TargetBase ".\.copilot"
 
 # Install a single tool to a custom location
 .\install-tool.ps1 -Name "sda" -TargetBase ".\.copilot"
 
 # Install a single skill
-.\install-skill.ps1 -Name "troubleshooting"
+.\install-skill.ps1 -Name "design-partner"
 
 # Install a single tool
 .\install-tool.ps1 -Name "sda"
