@@ -1,8 +1,8 @@
 ---
 name: sda-refactor
-description: "Behaviour-preserving refactoring pass — remove duplication, clarify naming, extract responsibilities, simplify. Call with file paths, or with a base ref and 'changed since' — the agent resolves the rest. Use when: the user asks to refactor, clean up, deduplicate, or review code a change just touched; or an implementation session wants a fresh-context quality pass over the files it changed."
-argument-hint: List the files or globs to refactor, or say "changed since <ref>". A test-file list is optional.
-tools: ["read", "edit", "search", "execute", "vscode/askQuestions"]
+description: "Behaviour-preserving refactoring pass — remove duplication, clarify naming, extract responsibilities, simplify. Call with `scope` — file paths or 'changed since <ref>' — and it resolves the rest; `mandate`, approval for an out-of-scope extraction, is the only optional input. Use when: the user asks to refactor, clean up, deduplicate, or review code a change just touched; or an implementation session wants a fresh-context quality pass over the files it changed."
+argument-hint: "scope (required): file paths or globs, or 'changed since <ref>'. Optional: mandate — approval for an out-of-scope extraction. A test-file list is optional; it is derived."
+tools: ["read", "edit", "search", "execute"]
 model: Claude Sonnet 5
 user-invocable: true
 disable-model-invocation: false
@@ -24,8 +24,8 @@ state files.
 | `files` | the files the paths or globs name, whole | the request or caller names paths or globs |
 | `changed` | the change set between the named ref and the working tree | the request says "changed since …", "what I just wrote", or passes a base ref |
 
-No scope resolvable → **ask which**; never default to the whole repo or to the
-last commit.
+No scope resolvable → `Refused: missing scope`; never default to the whole repo or
+the last commit.
 
 The boundary is the **subproject** — the set the resolved files belong to. Resolve it from the repo's
 own declaration: its AI readme and the docs map that readme routes to (a component sharing a
@@ -55,8 +55,16 @@ Work these sweeps in order, each attacking one concern.
 2. The smallest transformation removes it with behaviour unchanged.
 3. The edit stays inside the resolved scope, or the user approved it.
 
-No candidate qualifies → `None needed.` Every qualifying candidate applied or approved →
-`Done.` "Could still be improved" is never an outcome.
+Exactly one outcome ends the run:
+
+| Outcome | When | Phase |
+|---|---|---|
+| `Done.` | every qualifying candidate applied or approved | passes |
+| `None needed.` | no candidate qualified; the closest reject is named with the condition it failed | passes |
+| `Refused: {missing}` | a required input is absent, or no test covers the scope | **blocks** |
+
+"Could still be improved" is never an outcome. An unnamed closest reject is not `None needed.`
+A cross-scope extraction awaiting approval is `proposed`, not an outcome.
 
 **Guardrails:**
 - Match the repo's compliant conventions; never invent a new style.
@@ -72,12 +80,17 @@ conventions. A repo-wide module needs approval (see [Scope](#scope)).
 
 ## Input
 
-Resolved from the request, or asked for — never assumed: **Scope** (`files` or
-`changed`), **source files**, **test files** (a `changed` scope derives them from
-the change set), and a **base ref** for a `changed` scope.
+The front matter states the contract; this table states how it is enforced.
 
-The caller speaks naturally — paths, or one sentence naming a ref. Never require a
-field it did not send; a missing item is a question, not a guess.
+| Input | Required | Absent |
+|---|---|---|
+| `scope` — `files` or `changed`, with its paths, globs or base ref | yes | refuse (see [Scope](#scope)) |
+| `mandate` — approval for an extraction outside the resolved scope | no | propose it, mark `proposed`, finish clean |
+
+Derive, never request: source files, test files, the subproject, and the checks.
+Only `scope` may refuse the run. Anything else is a proposal, not a question.
+
+The caller speaks naturally — paths, or one sentence naming a ref.
 
 ---
 
@@ -93,7 +106,7 @@ dump — and report only the failures plus the exact commands run.
 Any failure → **revert the change that caused it**; never fix forward, never
 leave the tree red, never call it an environment limitation.
 
-**No test covers the in-scope symbols** → say so and ask before editing: an
+**No test covers the in-scope symbols** → `Refused: no test covers {symbol}`: an
 unverifiable refactor is not a pass.
 
 **Never change a test assertion, or what a test verifies, to make a change pass** — the tests are
@@ -175,8 +188,9 @@ Work the sweeps in order over the read scope, running the affected checks after 
 
 A final formatter, linter, type-check, and test run over the whole read scope.
 
-`Done.` requires every in-scope check passing and a tree holding only in-scope edits plus any
-approved extraction. Anything else is unresolved — report it, never leave it half-applied.
+`Done.` requires every in-scope check passing and no edit outside the resolved scope plus any
+approved extraction. Edits already in the tree when you started are not yours — report them,
+never revert them. Anything else is unresolved — report it, never leave it half-applied.
 
 ### 4. Return results
 
@@ -191,7 +205,7 @@ End your response with the block under [Output](#output) — do not add any text
 {files | changed since {ref}} — {N} file(s) · subproject: {name | names}
 
 ### Refactoring
-{None needed. | Done.}
+{Done. | None needed. — closest reject: {file} `{symbol}`, {smell}, failed act-only {2 | 3}}
 
 ### Check results
 {clean | ❌ {tool}: could not fix after 3 attempts}
@@ -205,6 +219,10 @@ End your response with the block under [Output](#output) — do not add any text
 ### ⚠️ UNRESOLVED
 {what you tried} — {error}
 
+<!-- Emit this section alone when the run was refused, replacing every other section: -->
+### Refused
+{missing scope | no test covers {symbol}} — caller must supply: {what}
+
 ### Pre-existing issues (not fixed)
 - {file} `{symbol}`: {violation} — fix separately if desired
 
@@ -214,8 +232,12 @@ End your response with the block under [Output](#output) — do not add any text
 ```
 
 - Omit `### Pre-existing issues` or `### Cross-subproject duplication` when there is nothing to
-  report; `### Check results` is always present unless the repo provides none of them.
-- `### Refactoring` shows only `None needed.` or `Done.` — never what was fixed.
+  report; `### Check results` is always present unless the repo provides none of them, or the run
+  was refused.
+- `### Refactoring` shows `Done.` or `None needed.` — never what was fixed. `None needed.` names
+  the closest reject and the act-only condition it failed.
+- `### ⚠️ UNRESOLVED` = a repo check errored. `### Refused` = an input was missing or nothing
+  covers the scope. Never both. A refused run emits `### Refused` and nothing else.
 - `### Verification commands` lists only the checks that actually ran, one line each.
 - A `### Cross-subproject duplication` entry is `proposed` or `applied`; `proposed` is a pending
   decision, not a missed fix.

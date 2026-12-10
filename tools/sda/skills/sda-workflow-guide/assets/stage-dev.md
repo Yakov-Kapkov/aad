@@ -14,9 +14,8 @@
   before writing one; it carries what a test may assert.
 - **Standards and checks:** the coding-standards skill is loaded before any code is written;
   the repo's own checks run to their verdict.
-- **Refactor:** a refactoring pass changes structure only — revert any change that breaks a
-  test, never fix forward. `sda-refactor` runs one in a fresh context when the change grew
-  large.
+- **Refactor:** `development-workflow` owns the phase — one `sda-refactor` call per subproject.
+  Read its output block as the phase result; `Refused` blocks the stage until the input is supplied.
 - **Escalate:** default one stage back (`design`) — a boundary the work crosses has no spec,
   or a spec is too coarse to conform to. Add `to story` when the story's FRs/NFRs are
   themselves insufficient.

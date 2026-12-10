@@ -20,10 +20,10 @@ skill, SDA agents, and the
 supporting skills — [**CLI Tool Scan**](../../skills/cli-tool-scan/),
 [**Design Partner**](../../skills/design-partner/),
 [**Standards Compliance**](../../skills/standards-compliance/),
-[**Troubleshooting**](../../skills/troubleshooting/),
 [**Software Design Best Practices**](../../skills/software-design-best-practices/),
 [**Is Repo AI-Friendly**](../../skills/is-repo-ai-friendly/),
-[**Make Repo AI-Friendly**](../../skills/make-repo-ai-friendly/), and
+[**Make Repo AI-Friendly**](../../skills/make-repo-ai-friendly/),
+[**Test-Driven Design**](../../skills/test-driven-design/), and
 [**Behavioural Tests**](../../skills/behavioural-tests/) — into your `.copilot` user folder.
 
 | OS | Default install location |
@@ -187,8 +187,10 @@ Any implementation agent may run the stage instead; `/sda.workflow.dev.issue` se
 runs in whichever session pastes it.
 
 A refactoring pass runs in a fresh context through `sda-refactor` — *"refactor the files I changed
-since main"*. It derives its own scope, changes structure only, and reverts any change that breaks
-a test. `sda-dev-quality` reports the repo's gates on request.
+since main"*. It takes that files-or-ref `scope` as its only required input, derives the rest,
+changes structure only, and reverts any change that breaks a test. It reports `Refused` instead of
+asking when the scope is missing or no test covers the symbols. `sda-dev-quality` reports the repo's
+gates on request.
 
 ### Design — `sda-design`
 
@@ -266,7 +268,7 @@ finds — it reports, and leaves routing to you.
 | `sda-scribe` | Universal scribe: writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract specs, manifest.md, and a mechanical doc change | Claude Haiku 4.5 | read, edit, search |
 | `sda-code-explore` | Fast read-only codebase exploration (invoked by sda-qa-task, sda-design, and implementation sessions) | Claude Haiku 4.5 | read, search |
 | `sda-web-explore` | Web research — fetches live API docs and library specs (invoked by sda-design) | Claude Haiku 4.5 | web |
-| `sda-refactor` | Behaviour-preserving refactor pass over a scope it resolves itself — named files, or the change set since a ref: deduplication, naming, structure, simplification. Works inside the subprojects the resolved files belong to; a duplication spanning two subprojects is proposed with its extraction, and applied only on explicit approval. Reverts any change that breaks a test. Call with paths, or a base ref; reports the scope it resolved. Named by the user, or picked up by an implementation session that needs a fresh context. | Claude Sonnet 5 | read, edit, search, execute, askQuestions |
+| `sda-refactor` | Behaviour-preserving refactor pass — deduplication, naming, structure, simplification — over the `scope` it is given: named files, or the change set since a ref. Derivatives (source files, tests, subproject, checks) are resolved, never requested. Works inside the subprojects the resolved files belong to; a duplication spanning two subprojects is proposed with its extraction, and applied only when the caller passes `mandate` approval. Reverts any change that breaks a test. `Refused` — not a question — when `scope` is missing or no test covers the symbols. Named by the user, or picked up by an implementation session that needs a fresh context. | Claude Sonnet 5 | read, edit, search, execute |
 | `sda-dev-quality` | Runs quality gates (types, lint, tests, coverage, build, pre-merge) in **local** (target files) or **global** (whole scope) mode. Check-and-report only — never fixes. Standalone, or on an implementation session's request. | Claude Haiku 4.5 | execute |
 | `sda-docs-check` | Verifies the docs tree (global + per-subproject) + convention/ADR-doc integrity + drift, the design folder's internal consistency and its conformance to the conventions/ADRs a design session recorded, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list) against reality. Full scope, design-folder-only on a re-verify round, or targeted on the files an implementation session just wrote. Check-and-report only — never fixes. Invoked by sda-design and by implementation sessions. | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-diagram-writer` | Renders Mermaid diagrams from structured `DIAGRAM` blocks into `.md` files, returning the written path. Invoked by sda-design. | Claude Sonnet 5 | edit |
@@ -327,7 +329,8 @@ dev stage — plain mode, from the container's design/ folder
   Writes dev-report.md — each design criterion passing or named as a deviation.
 
 refactor pass (optional)
-  sda-refactor resolves its own scope — named files, or the change set since a ref.
+  sda-refactor takes one required input — named files, or the change set since a ref — and derives
+  the rest; `Refused` when the scope is missing or no test covers the symbols.
   Behaviour-preserving; reverts any change that breaks a test.
 ```
 
