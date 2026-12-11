@@ -71,7 +71,7 @@ Access all files below by exact path from the repo root — never search for the
 ## Input Contract
 
 Mode ids are stable identifiers: `1`, `2`, and `3` were retired with the task layer and the
-sda-dev orchestrator, and are never reused.
+old dev orchestrator, and are never reused.
 
 ### Mode 4 — QA spec (standalone)
 

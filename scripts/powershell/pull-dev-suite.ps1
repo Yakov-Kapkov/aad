@@ -13,8 +13,12 @@
     `_*.Tests.*` files are never pulled: they exist only in the repo.
 
     Install-time differences are filtered: when a file differs from the repo copy
-    only in its `model:` frontmatter line, it is reported and skipped, so `-Models`
-    overrides used at install time never leak into the repo.
+    only in its `model:` frontmatter line, it is reported and skipped, and a pulled
+    agent keeps the repo's `model:` line, so `-Models` overrides used at install
+    time never leak into the repo. `-IncludeModels` pulls the source line too.
+
+    Pulled `.sh` files are written with LF line endings: an installed copy saved
+    on Windows carries CRLF, which bash cannot parse.
 
 .PARAMETER SourceBase
     Path to the installed .copilot folder. Default: $env:USERPROFILE\.copilot.
@@ -128,12 +132,54 @@ function Get-NormalizedAgentText {
     return ($Output -join "`n")
 }
 
+function Merge-RepoModelLine {
+    param([string] $SourceText, [string] $RepoText)
+
+    # Install-time -Models patches rewrite the installed `model:` line. Keep the repo's.
+    $RepoModel = $null
+    $RepoLines = ($RepoText -replace "`r`n", "`n") -split "`n"
+    if ($RepoLines.Count -gt 0 -and $RepoLines[0] -eq '---') {
+        for ($i = 1; $i -lt $RepoLines.Count; $i++) {
+            if ($RepoLines[$i] -eq '---') { break }
+            if ($RepoLines[$i] -like 'model:*') { $RepoModel = $RepoLines[$i]; break }
+        }
+    }
+    if ($null -eq $RepoModel) { return $SourceText }
+
+    $NewLine = if ($SourceText -match "`r`n") { "`r`n" } else { "`n" }
+    $SourceLines = ($SourceText -replace "`r`n", "`n") -split "`n"
+    if ($SourceLines.Count -eq 0 -or $SourceLines[0] -ne '---') { return $SourceText }
+    for ($i = 1; $i -lt $SourceLines.Count; $i++) {
+        if ($SourceLines[$i] -eq '---') { return $SourceText }
+        if ($SourceLines[$i] -like 'model:*') {
+            $SourceLines[$i] = $RepoModel
+            return ($SourceLines -join $NewLine)
+        }
+    }
+    return $SourceText
+}
+
 function Test-ModelOnlyChange {
     param([string] $SourcePath, [string] $RepoPath)
 
     $Source = Get-NormalizedAgentText (Get-Content -LiteralPath $SourcePath -Raw)
     $Repo   = Get-NormalizedAgentText (Get-Content -LiteralPath $RepoPath -Raw)
     return ($Source -ceq $Repo)
+}
+
+function Test-LfEquivalent {
+    param([string] $SourcePath, [string] $RepoPath)
+
+    $Source = [System.IO.File]::ReadAllText($SourcePath) -replace "`r`n", "`n"
+    $Repo   = [System.IO.File]::ReadAllText($RepoPath)   -replace "`r`n", "`n"
+    return ($Source -ceq $Repo)
+}
+
+function Write-LfFile {
+    param([string] $Path)
+
+    $Text = [System.IO.File]::ReadAllText($Path) -replace "`r`n", "`n"
+    [System.IO.File]::WriteAllText($Path, $Text)
 }
 
 function Get-ChangeStatus {
@@ -143,6 +189,9 @@ function Get-ChangeStatus {
     $SourceHash = (Get-FileHash -LiteralPath $SourcePath -Algorithm SHA256).Hash
     $RepoHash   = (Get-FileHash -LiteralPath $RepoPath   -Algorithm SHA256).Hash
     if ($SourceHash -eq $RepoHash) { return 'Same' }
+    if ($SourcePath -like '*.sh' -and (Test-LfEquivalent -SourcePath $SourcePath -RepoPath $RepoPath)) {
+        return 'Same'
+    }
     if ($SourcePath -like '*.agent.md' -and (Test-ModelOnlyChange -SourcePath $SourcePath -RepoPath $RepoPath)) {
         return 'ModelOnly'
     }
@@ -169,7 +218,17 @@ function Copy-Artifact {
     if (-not (Test-Path -LiteralPath $Dir)) {
         New-Item -ItemType Directory -Path $Dir -Force | Out-Null
     }
-    Copy-Item -LiteralPath $SourcePath -Destination $RepoPath -Force
+
+    $ModelKept = $false
+    if ($Status -eq 'Changed' -and $SourcePath -like '*.agent.md' -and -not $IncludeModels) {
+        $SourceText = [System.IO.File]::ReadAllText($SourcePath)
+        $MergedText = Merge-RepoModelLine -SourceText $SourceText -RepoText ([System.IO.File]::ReadAllText($RepoPath))
+        [System.IO.File]::WriteAllText($RepoPath, $MergedText)
+        $ModelKept = ($MergedText -ne $SourceText)
+    } else {
+        Copy-Item -LiteralPath $SourcePath -Destination $RepoPath -Force
+    }
+    if ($RepoPath -like '*.sh') { Write-LfFile -Path $RepoPath }
 
     if ($Status -eq 'New') {
         $Stats.Added++
@@ -177,6 +236,9 @@ function Copy-Artifact {
     } else {
         $Stats.Updated++
         Write-Host "    update      $Label" -ForegroundColor Yellow
+        if ($ModelKept) {
+            Write-Host "                (repo model line kept; -IncludeModels to pull the source model)" -ForegroundColor DarkGray
+        }
     }
 }
 

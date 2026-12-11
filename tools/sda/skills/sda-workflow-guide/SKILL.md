@@ -15,9 +15,9 @@ the steps of each role. Your role's specifics live in its card:
 | orchestrator | `sda-workflow` | [`assets/orchestrator.md`](assets/orchestrator.md) |
 | `story` stage | `sda-ba` | [`assets/stage-story.md`](assets/stage-story.md) |
 | `design` stage | `sda-design` | [`assets/stage-design.md`](assets/stage-design.md) |
-| `dev` stage | any implementation agent (plain mode) | [`assets/stage-dev.md`](assets/stage-dev.md) |
+| `dev` stage | any implementation agent (plain mode), via `sda-dev` | [`assets/stage-dev.md`](assets/stage-dev.md) |
 
-Read your card first. It names your role, your artifact, your input, who you escalate to, and
+Read your card first. It names your role, your artifacts, your input, who you escalate to, and
 when you may `advance`.
 
 ## Paths — fixed
@@ -44,7 +44,7 @@ Nothing about the workflow layer is configurable.
 ## Stage gate
 
 Before any work, run `current`. `stage=` is not your stage → **refuse**: report the stage and
-stop — its owner runs first. A `gap=<stage>` line means that stage's artifact is absent.
+stop — its owner runs first. A `gap=<stage>` line means one of that stage's artifacts is absent.
 `branch=` names the container's branch — all work lands there; never switch it.
 
 ## CLI
@@ -79,9 +79,9 @@ The three sections below are stage roles' steps. The orchestrator's own steps ar
 ## Finish — advance
 
 A workflow session never ends at "done" — it ends by advancing or escalating.
-Your stage's artifact written and your own gate passed? Ask the user; on an explicit yes run
-`advance` and report the stage the `ok:` line names. A `gap=` for your stage is an absent
-artifact → surface it and stop instead. Every mutation is user-confirmed.
+Your stage's artifacts written and your own gate passed? Ask the user; on an explicit yes run
+`advance` and report the stage the `ok:` line names. A `gap=` for your stage means one of your
+artifacts is absent → surface it and stop instead. Every mutation is user-confirmed.
 
 ## Escalate
 
@@ -115,7 +115,7 @@ When told to address an escalation addressed to your stage:
 `.sda/` is a dot-prefixed folder that may be hidden from search tools. Access every file by
 exact path from the repo root — never search for them. **Never read workflow state from the
 container's files — `current` is the only source of it**, including whether an artifact
-exists (`gap=<stage>` means that stage's artifact is absent).
+exists (`gap=<stage>` means one of that stage's artifacts is absent).
 
 `<wf>` = `.sda/workflows/<NNN>. <slug>/` — fixed, and the default root of the state script.
 
@@ -129,15 +129,15 @@ exists (`gap=<stage>` means that stage's artifact is absent).
 | design components — `sda-design` | `<wf>/design/components.md` |
 | design contracts — `sda-design` | `<wf>/design/contracts.md` |
 | design flows — `sda-design` | `<wf>/design/flows/<NN>-<slug>.md` |
-| dev artifact — implementation session | `<wf>/dev-report.md` |
+| dev artifacts — implementation session | `<wf>/dev-report.md`, `<wf>/release-notes.md` |
 | escalation briefs | `<wf>/escalations/` |
 | state | `<wf>/workflow.json` — written by the script, read only through `current`/`read` |
 
-**Write your role's artifact at the path this table gives, under exactly that name.** The
-script reads only that path — a different name, or another subfolder, is an absent artifact:
+**Write your role's artifacts at the paths this table gives, under exactly those names.** The
+script reads only those paths — a different name, or another subfolder, is an absent artifact:
 `current` reports `gap=<your stage>` and `advance` is refused. A stage card adds what else its
 stage produces — specs under `{specs-root}`, design docs in the repo's docs tree, the design
-folder's other files — but the artifact the script checks never moves.
+folder's other files — but the artifacts the script checks never move.
 
 The script and the container template ship with this skill: `scripts/workflow.ps1`,
 `scripts/workflow.sh`, `assets/workflow-schema.md`.

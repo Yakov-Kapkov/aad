@@ -41,6 +41,7 @@ Reusable skills that extend agent capabilities.
 | [`behavioural-tests`](skills/behavioural-tests/README.md) | What makes a test behavioural — asserts an observable outcome, treats every participant as a black box, one outcome per test, expected values from the design; applied to a design's pseudo-tests and to the runnable tests that realise them |
 | [`cli-tool-scan`](skills/cli-tool-scan/README.md) | Scans which CLI tools a repository's own commands need, reports the missing ones, and installs them after approval — never writes files or edits manifests |
 | [`design-partner`](skills/design-partner/README.md) | Design-partner posture — the user owns every decision, the agent pressure-tests rather than authors, with the option format, consistency and completeness checks, the risk classes each flow is attacked against, over-/under-engineering checks, altitude discipline, and a per-round acceptance checklist; usable outside SDA |
+| [`development-workflow`](skills/development-workflow/SKILL.md) | Development workflow — every coding task split into slices, each slice through RED → GREEN → REFACTOR, every phase ending on the repo's quality gates; the default development process unless the caller names another |
 | [`is-repo-ai-friendly`](skills/is-repo-ai-friendly/README.md) | Defines what makes a repository AI-friendly and checks every subproject of a repo, artifact by artifact — a name-free list (vocabulary, structure, BA/designer/developer context, dev commands, QA context, deployment, run locally, operations, docs map); read-only |
 | [`make-repo-ai-friendly`](skills/make-repo-ai-friendly/README.md) | Makes a repository AI-friendly — authors routing readmes (AGENTS.md/CLAUDE.md) and a root + per-subproject docs tree (architecture, vocabulary, testing, deployment, operations, requirements, conventions, ADRs, coding standards, commands), adapting it to the repo's declared contract |
 | [`software-design-best-practices`](skills/software-design-best-practices/README.md) | Route-table skill mapping topic areas (web API, database, UI, layers) to language-agnostic design best-practice files — consulted while a design is pressure-tested or verified, and at spec-creation and implementation time |
@@ -55,7 +56,7 @@ Multi-agent tool suites.
 
 | Tool | Description |
 |---|---|
-| [`sda`](tools/sda/README.md) | Software Development Assistant — coordinated agents and skills for specification-driven development (sda-ba user story → setup → design → dev → qa-spec → qa). Planning artifacts live in numbered workflow containers (`.sda/workflows/<NNN>. <slug>/`), each created on its own branch, whose stage is held by a state script and run by the `sda-workflow` orchestrator |
+| [`sda`](tools/sda/README.md) | Software Development Assistant — coordinated agents and skills for specification-driven development (story → design → dev → ready, with optional ad-hoc requirements and QA). Planning artifacts live in numbered workflow containers (`.sda/workflows/<NNN>. <slug>/`), each created on its own branch, whose stage is held by a state script and run by the `sda-workflow` orchestrator |
 
 ---
 

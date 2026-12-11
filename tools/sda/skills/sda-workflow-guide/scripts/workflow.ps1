@@ -26,9 +26,10 @@
 
     The stage order is story -> design -> dev -> ready. A container starts at
     story by default; -At design or -At dev skips the stages before it, which
-    then produce no artifact. Every stage from the start onward produces one
-    artifact -- user-story.md, design/design.md, or the dev stage's dev-report.md -- and
-    advance refuses to leave a stage whose artifact is absent. While any
+    then produce no artifact. Every stage from the start onward produces its
+    artifacts -- user-story.md, design/design.md, or the dev stage's dev-report.md
+    and release-notes.md -- and advance refuses to leave a stage whose artifacts
+    are not all present. While any
     escalation is open, advance is refused and only resolve clears it.
 
 .PARAMETER Command
@@ -123,11 +124,11 @@ $ErrorActionPreference = 'Stop'
 $StageNames = @('story', 'design', 'dev', 'ready')
 $StartableStages = @('story', 'design', 'dev')
 $BranchTypes = @('feature', 'fix', 'chore', 'refactor', 'docs', 'test')
-# One artifact per stage. 'ready' has no artifact of its own.
+# Every stage's artifacts, container-root-relative. 'ready' has none of its own.
 $StageArtifacts = @{
-    'story'  = 'user-story.md'
-    'design' = 'design/design.md'
-    'dev'    = 'dev-report.md'
+    'story'  = @('user-story.md')
+    'design' = @('design/design.md')
+    'dev'    = @('dev-report.md', 'release-notes.md')
 }
 
 $WorkflowsRoot = if ($Root) { $Root } else { '.sda/workflows' }
@@ -305,16 +306,19 @@ function Get-NextEscalationId($state) {
     return "E$($count + 1)"
 }
 
-# 'ready' has no artifact of its own. A stage counts as produced only when the
+# 'ready' has no artifact of its own. A stage counts as produced only when every
 # artifact it owns exists.
 function Test-StageArtifact($folder, [string]$stage) {
-    $name = $StageArtifacts[$stage]
-    if (-not $name) { return $true }
-    return (Test-Path (Join-Path $folder $name))
+    if (-not $StageArtifacts.ContainsKey($stage)) { return $true }
+    foreach ($name in $StageArtifacts[$stage]) {
+        if (-not (Test-Path (Join-Path $folder $name))) { return $false }
+    }
+    return $true
 }
 
-function Get-ArtifactLabel([string]$stage) {
-    return "$($StageArtifacts[$stage]) does not exist; produce it first"
+function Get-ArtifactLabel($folder, [string]$stage) {
+    $missing = @($StageArtifacts[$stage] | Where-Object { -not (Test-Path (Join-Path $folder $_)) })
+    return "$($missing -join ', ') does not exist; produce it first"
 }
 
 # git reports failures on stderr and PS 5.1 turns unredirected native stderr into
@@ -550,7 +554,7 @@ switch ($Command) {
             Fail "advance cannot move because the workflow is already at '$current'"
         }
         if (-not (Test-StageArtifact $folder $current)) {
-            Fail "advance cannot leave '$current' because $(Get-ArtifactLabel $current)"
+            Fail "advance cannot leave '$current' because $(Get-ArtifactLabel $folder $current)"
         }
 
         $next = $StageNames[$index + 1]

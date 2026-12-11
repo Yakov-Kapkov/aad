@@ -9,9 +9,11 @@
     real repo's artifacts are never touched.
 
     Coverage: new / updated / unchanged artifacts; model-only skip and
-    -IncludeModels; unmapped source-base files; `_installation\` and
-    `_*.Tests.*` never pulled or pruned; -Prune deletes repo-only skill files;
-    idempotent second run; -WhatIf writes nothing; missing -SourceBase throws.
+    -IncludeModels; a changed agent keeping the repo's `model:` line; a pulled
+    `.sh` file written with LF from a CRLF installed copy; unmapped source-base
+    files; `_installation\` and `_*.Tests.*` never pulled or pruned; -Prune
+    deletes repo-only skill files; idempotent second run; -WhatIf writes nothing;
+    missing -SourceBase throws.
 
     Development-only: named '_<subject>.Tests.ps1', sits beside the script it
     tests, and never ships.
@@ -80,13 +82,14 @@ function New-Fixture {
     Write-Text (Join-Path $Repo 'prompts\commit\commit.prompt.md')       'commit v1'
     Write-Text (Join-Path $Repo 'skills\design-partner\SKILL.md')       'trouble v1'
     Write-Text (Join-Path $Repo 'skills\design-partner\assets\deep.md') 'deep v1'
+    Write-Text (Join-Path $Repo 'skills\design-partner\assets\run.sh')  "#!/bin/sh`nfail() {`n  exit 1`n}`n"
     Write-Text (Join-Path $Repo 'skills\design-partner\assets\legacy.md') 'repo only'
     Write-Text (Join-Path $Repo 'skills\design-partner\_installation\powershell\install.ps1') 'canary-repo'
     Write-Text (Join-Path $Repo 'skills\design-partner\_helper.Tests.ps1') 'repo-only test'
     Write-Text (Join-Path $Repo 'tools\sda\skills\sda-setup\SKILL.md')   'setup skill v1'
 
     # Installed-side artifacts (what a .copilot folder holds)
-    Write-Text (Join-Path $Base 'agents\sda-design.agent.md')   "---`nname: sda-design`nmodel: Claude Sonnet 5`n---`nBODY-B`n"
+    Write-Text (Join-Path $Base 'agents\sda-design.agent.md')   "---`nname: sda-design`nmodel: Claude Opus 4 (Copilot)`n---`nBODY-B`n"
     Write-Text (Join-Path $Base 'agents\sda-new.agent.md')      "---`nname: sda-new`n---`nnew agent`n"
     Write-Text (Join-Path $Base 'agents\sda-body.agent.md')     "---`nname: sda-body`nmodel: Claude Sonnet 5`n---`nbody line`nmodel: beta`n"
     Write-Text (Join-Path $Base 'agents\ts-tutor.agent.md')     "---`nname: ts-tutor`n---`nnot dev suite`n"
@@ -97,6 +100,7 @@ function New-Fixture {
     Write-Text (Join-Path $Base 'skills\sda-setup\SKILL.md')    'setup skill v2'
     Write-Text (Join-Path $Base 'skills\design-partner\SKILL.md') 'trouble v2'
     Write-Text (Join-Path $Base 'skills\design-partner\assets\deep.md') 'deep v1'
+    Write-Text (Join-Path $Base 'skills\design-partner\assets\run.sh')  "#!/bin/sh`r`nfail() {`r`n  exit 2`r`n}`r`n"
     Write-Text (Join-Path $Base 'skills\design-partner\assets\extra.md') 'extra v1'
     Write-Text (Join-Path $Base 'skills\design-partner\_installation\powershell\install.ps1') 'canary-source'
     Write-Text (Join-Path $Base 'skills\design-partner\_helper.Tests.ps1') 'installed test'
@@ -119,6 +123,7 @@ $F = New-Fixture (Join-Path $Work 'default')
 Invoke-Pull $F
 
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-design.agent.md')   'BODY-B' 'updated agent pulled'
+Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-design.agent.md')   'model: Claude Sonnet 5' 'updated agent keeps repo model line'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-new.agent.md')     'new agent' 'new agent added'
 Assert-True (-not (Test-Path (Join-Path $F.Repo 'agents\ts-tutor.agent.md'))) 'unmapped agent not copied'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-body.agent.md') 'model: beta' 'body line starting with model: is pulled'
@@ -126,6 +131,9 @@ Assert-FileContains (Join-Path $F.Repo 'tools\sda\prompts\sda.new.prompt.md')   
 Assert-FileContains (Join-Path $F.Repo 'agents\commit\commit.agent.md')         'model: Claude Haiku 4.5' 'model-only change skipped'
 Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\SKILL.md')       'trouble v2' 'updated skill file pulled'
 Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\assets\extra.md') 'extra v1' 'new skill file added'
+$ScriptRaw = Get-Content -LiteralPath (Join-Path $F.Repo 'skills\design-partner\assets\run.sh') -Raw
+Assert-True ($ScriptRaw -like '*exit 2*') 'updated shell script pulled'
+Assert-True ($ScriptRaw -notmatch "`r") 'pulled shell script written with LF'
 Assert-FileContains (Join-Path $F.Repo 'tools\sda\skills\sda-setup\SKILL.md')   'setup skill v2' 'sda skill pulled'
 Assert-True (Test-Path (Join-Path $F.Repo 'skills\design-partner\assets\legacy.md')) 'repo-only file kept without -Prune'
 Assert-FileContains (Join-Path $F.Repo 'skills\design-partner\_installation\powershell\install.ps1') 'canary-repo' '_installation never overwritten'
@@ -147,6 +155,7 @@ Assert-True ($Before -ceq $After) 'second pull changes nothing'
 Write-Host "`n== -IncludeModels ==" -ForegroundColor Cyan
 Invoke-Pull $F -IncludeModels
 Assert-FileContains (Join-Path $F.Repo 'agents\commit\commit.agent.md') 'model: Claude Opus 4 (Copilot)' 'model pulled with -IncludeModels'
+Assert-FileContains (Join-Path $F.Repo 'tools\sda\agents\sda-design.agent.md') 'model: Claude Opus 4 (Copilot)' 'changed agent model pulled with -IncludeModels'
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 4. -Prune

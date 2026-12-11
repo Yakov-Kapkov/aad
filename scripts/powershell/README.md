@@ -118,6 +118,10 @@ Rules:
   the repo.
 - **`model:`-only differences are skipped** — so `-Models` overrides used at install
   time do not overwrite the repo's default models. Use `-IncludeModels` to pull them.
+- **A pulled agent keeps the repo's `model:` line** — an installed copy patched by `-Models`
+  still differs in other ways when its body changed; only `-IncludeModels` replaces the line.
+- **Pulled `.sh` files are written with LF** — an installed copy saved on Windows carries CRLF,
+  which bash cannot parse. A CRLF-only difference counts as unchanged, so re-pulling is a no-op.
 - **Deletions need `-Prune`** — without it, repo-only skill files are reported and kept.
 - **`-WhatIf` previews** — nothing is written.
 

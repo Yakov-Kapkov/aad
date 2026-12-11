@@ -16,9 +16,10 @@ sda-setup skill  →  sda-ba  →  sda-design  →  implementation agent
 ### 1. Run install script
 
 Installs the **sda-setup** skill, the **sda-workflow-guide** skill, the **sda-spec-guide**
-skill, SDA agents, and the
+skill, the **sda-dev** skill, the **sda-create-release-notes** skill, SDA agents, and the
 supporting skills — [**CLI Tool Scan**](../../skills/cli-tool-scan/),
 [**Design Partner**](../../skills/design-partner/),
+[**Development Workflow**](../../skills/development-workflow/),
 [**Standards Compliance**](../../skills/standards-compliance/),
 [**Software Design Best Practices**](../../skills/software-design-best-practices/),
 [**Is Repo AI-Friendly**](../../skills/is-repo-ai-friendly/),
@@ -93,6 +94,7 @@ Planning artifacts live in a **workflow**: a numbered container for one requirem
       contracts.md           the seams, each with its spec
       flows/                 one file per flow, with its pseudo-tests
     dev-report.md          owner: implementation agent
+    release-notes.md       owner: implementation agent — the deployment runbook
     escalations/           one evidence brief per escalation
 ```
 
@@ -121,8 +123,8 @@ one names the agent to select and the entry prompt to paste.
 The stage machine is `story → design → dev → ready`: `init` starts at `story` by default, or at
 `design` / `dev` for pure technical work that has no user-visible change — the stages before the
 start are skipped and produce no artifact. `dev` is the single implementation stage: it counts as
-complete once `dev-report.md` exists at the container root, so a container cannot reach `ready`
-without one. `advance` moves forward exactly one stage, and `escalate` moves back — recording why, plus a **brief** holding the
+complete once `dev-report.md` and `release-notes.md` exist at the container root, so a container
+cannot reach `ready` without both. `advance` moves forward exactly one stage, and `escalate` moves back — recording why, plus a **brief** holding the
 evidence — when the current stage cannot finish on the artifacts it was given. The script refuses
 a raise without a brief, so the blocked stage writes it first (`sda-scribe` numbers and names it);
 the target stage reads the brief, then the artifact it cites, renews its own artifact, and closes
@@ -178,19 +180,20 @@ Fix the bug where createOrder throws when quantity is 0.
 ```
 
 The `dev` stage needs no custom agent. The design folder carries the acceptance criteria — every
-flow's pseudo-tests — so a plain session implements against them, loads the coding-standards
-skill and `behavioural-tests` (what a test may assert), runs the repo's own checks, and writes
-`dev-report.md` itself, with each criterion marked passing or named as a deviation. Every test
-traces to a pseudo-test; a behaviour no pseudo-test states is a question for the design, never a
-silent test. The container advances to `ready` only once that report exists.
+flow's pseudo-tests — so a plain session loads the `sda-dev` skill, which splits the design into
+workstreams, carries each through `development-workflow` (RED → GREEN → REFACTOR, gates per slice)
+and `behavioural-tests` (what a test may assert), runs the repo's own checks, and writes the
+container's `dev-report.md` and `release-notes.md`, each criterion marked passing or named as a
+deviation. Every test traces to a pseudo-test; a behaviour no pseudo-test states is a question for
+the design, never a silent test. The container advances to `ready` only once both artifacts exist.
 Any implementation agent may run the stage instead; `/sda.workflow.dev.issue` sets no agent, so it
 runs in whichever session pastes it.
 
-A refactoring pass runs in a fresh context through `sda-refactor` — *"refactor the files I changed
-since main"*. It takes that files-or-ref `scope` as its only required input, derives the rest,
+A refactoring pass runs in a fresh context through `sda-refactor` — *"refactor these files"*,
+passing the paths or globs of every file to refactor. It derives the tests, subproject, and checks,
 changes structure only, and reverts any change that breaks a test. It reports `Refused` instead of
-asking when the scope is missing or no test covers the symbols. `sda-dev-quality` reports the repo's
-gates on request.
+asking when the scope is missing or no test covers the symbols, and returns anything past its
+subproject as a proposed follow-up. `sda-dev-quality` reports the repo's gates on request.
 
 ### Design — `sda-design`
 
@@ -268,7 +271,7 @@ finds — it reports, and leaves routing to you.
 | `sda-scribe` | Universal scribe: writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract specs, manifest.md, and a mechanical doc change | Claude Haiku 4.5 | read, edit, search |
 | `sda-code-explore` | Fast read-only codebase exploration (invoked by sda-qa-task, sda-design, and implementation sessions) | Claude Haiku 4.5 | read, search |
 | `sda-web-explore` | Web research — fetches live API docs and library specs (invoked by sda-design) | Claude Haiku 4.5 | web |
-| `sda-refactor` | Behaviour-preserving refactor pass — deduplication, naming, structure, simplification — over the `scope` it is given: named files, or the change set since a ref. Derivatives (source files, tests, subproject, checks) are resolved, never requested. Works inside the subprojects the resolved files belong to; a duplication spanning two subprojects is proposed with its extraction, and applied only when the caller passes `mandate` approval. Reverts any change that breaks a test. `Refused` — not a question — when `scope` is missing or no test covers the symbols. Named by the user, or picked up by an implementation session that needs a fresh context. | Claude Sonnet 5 | read, edit, search, execute |
+| `sda-refactor` | Behaviour-preserving refactor pass — deduplication, naming, structure, simplification — over the `scope` it is given: the paths or globs naming every file to refactor, each taken whole. Derivatives (tests, subproject, checks) are resolved, never requested. Works inside the subproject the resolved files belong to; a duplication spanning two subprojects is returned as a proposed follow-up, never applied. Reverts any change that breaks a test. `Refused` — not a question — when `scope` is missing or no test covers the symbols. Model-invoked only: picked up by an implementation session that needs a fresh context. | Claude Sonnet 5 | read, edit, search, execute |
 | `sda-dev-quality` | Runs quality gates (types, lint, tests, coverage, build, pre-merge) in **local** (target files) or **global** (whole scope) mode. Check-and-report only — never fixes. Standalone, or on an implementation session's request. | Claude Haiku 4.5 | execute |
 | `sda-docs-check` | Verifies the docs tree (global + per-subproject) + convention/ADR-doc integrity + drift, the design folder's internal consistency and its conformance to the conventions/ADRs a design session recorded, and AI-readme routing (AGENTS.md/CLAUDE.md links, feature list) against reality. Full scope, design-folder-only on a re-verify round, or targeted on the files an implementation session just wrote. Check-and-report only — never fixes. Invoked by sda-design and by implementation sessions. | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-diagram-writer` | Renders Mermaid diagrams from structured `DIAGRAM` blocks into `.md` files, returning the written path. Invoked by sda-design. | Claude Sonnet 5 | edit |
@@ -277,11 +280,11 @@ finds — it reports, and leaves routing to you.
 
 **Model configuration:** Every agent ships its model in its own frontmatter. Override at install time with `-Models` (PowerShell) or `-m` (bash). See [Model configuration](#model-configuration).
 
-`sda-refactor` is implementation's only subagent: it resolves its own scope and needs no caller-supplied file list, so an implementation session hands it a refactor pass (or the user invokes it) with no orchestration in between. A mechanical doc change routes to `sda-scribe` (write) and then `sda-docs-check` (targeted verification).
+`sda-refactor` is implementation's only subagent: it takes the paths or globs of every file to refactor from its caller, resolves the tests, subproject, and checks itself, and never asks a question — a missing scope or uncovered symbols is a `Refused` result. A mechanical doc change routes to `sda-scribe` (write) and then `sda-docs-check` (targeted verification).
 
 `sda-scribe` is the universal scribe for SDA planning and implementation agents — it writes qa-task.md, convention + ADR docs, design docs, requirements docs, the design folder (entry, components, contracts, flows), contract spec files, and manifest.md. It exists for callers that cannot write themselves (`sda-design`, `sda-qa-task`) or that face a schema-heavy format. It uses Haiku for cost efficiency since it performs no reasoning — only schema formatting and file I/O. `sda-code-explore` is invoked by `sda-qa-task`, `sda-design`, and implementation sessions for codebase research — also Haiku, since it only reads and reports. `sda-web-explore` is invoked by `sda-design` for live web/API research when documentation may have changed. `sda-design-verify` is invoked by `sda-design` once the design folder and its entry are written, alongside `sda-docs-check`: it reads each flow file, applies the flow schema and the `behavioural-tests` rules, checks a preserved flow against the code, and reports — the design agent keeps ownership of every fix.
 
-All pipeline agents are user-invokable and used as needed; `sda-refactor` is also model-invokable, so an implementation session can pick it up without the user naming it. `sda-design-verify` is the exception — subagent-only, invoked by `sda-design` and by nothing else, so a design is verified by a context that did not write it.
+All pipeline agents are user-invokable and used as needed. `sda-refactor` is the exception — subagent-only, model-invoked by an implementation session that needs a fresh context, so it is never named directly by the user. `sda-design-verify` is likewise subagent-only, invoked by `sda-design` and by nothing else, so a design is verified by a context that did not write it.
 
 ### Skills
 
@@ -290,6 +293,9 @@ All pipeline agents are user-invokable and used as needed; `sda-refactor` is als
 | `sda-setup` | Scaffolds `.sda/` folder with resource files — schemas, scripts, and config example |
 | `sda-workflow-guide` | The workflow layer — the workflow CLI, the fixed container paths and script location, the stage gate, finish/escalate/resolve steps, the orchestrator card, one stage card per stage, the state-script twins, and both workflow schemas |
 | `sda-spec-guide` | Contract spec conventions — the spec model, storage layout, metadata, and content rules |
+| `sda-dev` | The `dev` stage procedure — splits a design into workstreams, freezes the shared contracts first, waves the work, delegates gates to `sda-dev-quality`, sweeps across workstreams with `sda-refactor`, and writes `dev-report.md` + `release-notes.md` |
+| `sda-create-release-notes` | Writes `release-notes.md` — the deployment runbook: how the change reaches each environment and what the pipeline cannot do |
+| `development-workflow` | The default development process — slices, RED → GREEN → REFACTOR, quality gates per phase, refactoring in a subagent. Loaded by `sda-dev` and by implementation sessions |
 | `design-partner` | The pressure-testing posture — ownership, option format, consistency and completeness checks, the risk classes each flow is attacked against, quality rules, altitude discipline, and a per-round acceptance checklist. Loaded by `sda-design`; usable without SDA |
 | `test-driven-design` | The design method — the participant vocabulary, how flows are cut and grouped, the pseudo-tests a behaviour change needs, and what earns one. Loaded by `sda-design` |
 | `behavioural-tests` | What a test may assert, name, and expect — black-box participants, one outcome per test, expected values from the design. Loaded wherever a pseudo-test or a runnable test is written; reusable outside SDA |
@@ -310,7 +316,7 @@ All pipeline agents are user-invokable and used as needed; `sda-refactor` is als
 | `sda.workflow.handle-escalation` | Handles the open escalation in the current session — the escalated-to stage agent runs its resolve steps |
 | `sda.workflow.story.issue` | Starts the story stage from the container's `issue.md` — switches to the sda-ba agent |
 | `sda.workflow.design.issue` | Starts the design stage from the container's `issue.md` — switches to the sda-design agent |
-| `sda.workflow.dev.issue` | Starts the dev stage from the container's `issue.md` — sets no agent, so plain mode runs it; the stage accepts any implementation agent |
+| `sda.workflow.dev.issue` | Starts the dev stage from the container's `issue.md` — sets no agent, so plain mode runs it and the `sda-dev` skill carries the procedure; the stage accepts any implementation agent |
 
 ---
 
@@ -321,16 +327,17 @@ INIT  (once per project)
   sda-setup scaffolds .sda/ and writes .sda/project-config.json.
   Commands are read at run time from the repo's own context.
 
-dev stage — plain mode, from the container's design/ folder
+dev stage — plain mode, from the container's design/ folder, via the sda-dev skill
   Reads design/design.md, then components.md, contracts.md, and only the flows the work touches.
+  Freezes the shared contracts, then waves the workstreams; each slice runs RED → GREEN → REFACTOR.
   Implements until every pseudo-test of those flows passes as a runnable test.
   A mechanical doc change goes through sda-scribe, then sda-docs-check (targeted).
   Runs the repo's own checks (tests, types, lint, format, build).
-  Writes dev-report.md — each design criterion passing or named as a deviation.
+  Writes dev-report.md — each design criterion passing or named as a deviation — and release-notes.md.
 
 refactor pass (optional)
-  sda-refactor takes one required input — named files, or the change set since a ref — and derives
-  the rest; `Refused` when the scope is missing or no test covers the symbols.
+  sda-refactor takes one required input — the paths or globs of every file to refactor, each taken
+  whole — and derives the rest; `Refused` when the scope is missing or no test covers the symbols.
   Behaviour-preserving; reverts any change that breaks a test.
 ```
 
@@ -361,6 +368,7 @@ Project-scaffolded resources are read from a `.sda/` folder in the project root 
 | Workflow entry artifact | `.sda/workflows/<NNN>. <slug>/issue.md` |
 | Workflow assets | `.sda/workflows/<NNN>. <slug>/assets/` — context the user attached at init |
 | Dev report (workflow) | `.sda/workflows/<NNN>. <slug>/dev-report.md` — the `dev` stage's artifact |
+| Release notes (workflow) | `.sda/workflows/<NNN>. <slug>/release-notes.md` — the `dev` stage's deployment runbook |
 | Escalation brief | `.sda/workflows/<NNN>. <slug>/escalations/<NNN>. <yyyy-MM-dd_HH-mm>-<from>-to-<to>.md` |
 | Workflow schema | `sda-workflow-guide` skill — `assets/workflow-schema.md` |
 | Escalation brief schema | `sda-workflow-guide` skill — `assets/escalation-brief-schema.md` |
@@ -407,7 +415,7 @@ Specify versioned model names — the installer writes the value verbatim, resol
 | `sda-web-explore` | Web research — live API and library docs | `Claude Haiku 4.5` |
 | `sda-diagram-writer` | Renders Mermaid diagrams to `.md` files | `Claude Sonnet 5` |
 | `sda-qa` | Runtime acceptance QA | `Claude Sonnet 5` |
-| `sda-refactor` | Behaviour-preserving refactor pass, scope resolved by the agent | `Claude Sonnet 5` |
+| `sda-refactor` | Behaviour-preserving refactor pass over caller-supplied scope | `Claude Sonnet 5` |
 | `sda-dev-quality` | Runs per-scope quality gates | `Claude Haiku 4.5` |
 | `sda-docs-check` | Verifies docs tree + convention/ADR docs + design-folder consistency + AI-readme routing | `Claude Sonnet 5` |
 | `sda-design-verify` | Verifies the flows against the flow schema and the behavioural-test rules, and preserved flows against the code | `Claude Sonnet 5` |
@@ -482,7 +490,7 @@ the shared, gitignored test scratch root — and is removed on a green run, so a
 two temp roots and their step-by-step transcripts are still there to inspect. It needs Git Bash
 and `jq`, and skips with a message when either is missing.
 
-Covered today: the stage machine and its artifact gate, the `dev` gate over the container's `dev-report.md`, non-`story` start stages and the skipped
+Covered today: the stage machine and its artifact gate, the `dev` gate over the container's `dev-report.md` + `release-notes.md`, non-`story` start stages and the skipped
 prefix, the escalation brief gate, `--to` jumps, displayed open-ness and LIFO unwind,
 container-consistency verification, and CLI misuse.
 

@@ -100,7 +100,7 @@ if [ "$ACTION" = "uninstall" ]; then
     done
 
     # Skills
-    for skill in sda-setup sda-workflow-guide sda-spec-guide cli-tool-scan sda-tool-check standards-compliance software-design-best-practices is-repo-ai-friendly make-repo-ai-friendly test-driven-design design-partner behavioural-tests; do
+    for skill in sda-setup sda-workflow-guide sda-spec-guide sda-dev sda-create-release-notes cli-tool-scan sda-tool-check standards-compliance software-design-best-practices is-repo-ai-friendly make-repo-ai-friendly test-driven-design design-partner behavioural-tests development-workflow; do
         dir="$TARGET_BASE/skills/$skill"
         if [ -d "$dir" ]; then
             rm -rf "$dir"
@@ -146,6 +146,14 @@ echo -e "${YELLOW}== Installing sda-workflow-guide skill ==${NC}"
 echo
 echo -e "${YELLOW}== Installing sda-spec-guide skill ==${NC}"
 "$SCRIPT_DIR/install-skill.sh" -t "$TARGET_BASE" -n "sda-spec-guide" -s "tools/sda/skills/sda-spec-guide"
+
+echo
+echo -e "${YELLOW}== Installing sda-dev skill ==${NC}"
+"$SCRIPT_DIR/install-skill.sh" -t "$TARGET_BASE" -n "sda-dev" -s "tools/sda/skills/sda-dev"
+
+echo
+echo -e "${YELLOW}== Installing sda-create-release-notes skill ==${NC}"
+"$SCRIPT_DIR/install-skill.sh" -t "$TARGET_BASE" -n "sda-create-release-notes" -s "tools/sda/skills/sda-create-release-notes"
 
 echo
 echo -e "${YELLOW}== Installing cli-tool-scan skill ==${NC}"
@@ -211,5 +219,9 @@ echo -e "${YELLOW}== Installing design-partner skill ==${NC}"
 echo
 echo -e "${YELLOW}== Installing behavioural-tests skill ==${NC}"
 "$SCRIPT_DIR/install-skill.sh" -t "$TARGET_BASE" -n "behavioural-tests"
+
+echo
+echo -e "${YELLOW}== Installing development-workflow skill ==${NC}"
+"$SCRIPT_DIR/install-skill.sh" -t "$TARGET_BASE" -n "development-workflow"
 
 echo

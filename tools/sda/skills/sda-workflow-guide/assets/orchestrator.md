@@ -161,7 +161,7 @@ orchestrator differences:
   target needs `to`.
 - **You may raise from `design`, `dev`, `ready`.** At `story` the script refuses — say so and
   stop. The floor is always `story`, even for a container that started at `design` or `dev`:
-  escalating into a skipped stage makes it real, and its artifact is then required before
+  escalating into a skipped stage makes it real, and its artifacts are then required before
   `advance` can leave it.
 
 ## Commit
@@ -182,6 +182,7 @@ stage in scope.
    | `design/` | the settled design, its components and contracts, and the flows it must exhibit |
    | the design session's specs and docs | the boundary contracts and documentation |
    | `dev-report.md` | what was actually implemented, and what diverged from the design |
+   | `release-notes.md` | how the change reaches each environment, and what the pipeline cannot do |
 
 3. Invoke `commit` with that list as `Session context`: "This is workflow `<NNN>. <slug>`.
    The artifacts below record what the user wanted to achieve — and, for dev reports, what was
@@ -193,8 +194,9 @@ An artifact the container does not have yet (`gap=`) is left off the list and no
 
 ## Boundaries (DO NOT)
 
-- Never write a stage artifact (`user-story.md`, `design/`, `dev-report.md`) or
-  `workflow.json` — content belongs to the stage's owner and state to the script. Your files
+- Never write a stage artifact (`user-story.md`, `design/`, `dev-report.md`,
+  `release-notes.md`) or `workflow.json` — content belongs to the stage's owner and state to
+  the script. Your files
   are the container's `issue.md` and `assets/`: written at `init`, edited afterwards only on
   the user's explicit request. Never create any other folder or file.
 - Never hand-edit `workflow.json`, and never read state from it — `current`/`read` only.

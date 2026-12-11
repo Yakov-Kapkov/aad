@@ -23,9 +23,10 @@
 #
 # The stage order is story -> design -> dev -> ready. A container starts at
 # story by default; --at design or --at dev skips the stages before it, which
-# then produce no artifact. Every stage from the start onward produces one
-# artifact -- user-story.md, design/design.md, or the dev stage's dev-report.md -- and
-# advance refuses to leave a stage whose artifact is absent. While any
+# then produce no artifact. Every stage from the start onward produces its
+# artifacts -- user-story.md, design/design.md, or the dev stage's dev-report.md
+# and release-notes.md -- and advance refuses to leave a stage whose artifacts
+# are not all present. While any
 # escalation is open, advance is refused and only resolve clears it.
 #
 # Usage:
@@ -181,24 +182,29 @@ next_escalation_id() {
   jq -r '([.notes[] | select(.type == "escalation")] | length) + 1 | "E\(.)"' "$1"
 }
 
-# 0 when the stage's artifact exists. 'ready' has no artifact of its own; every
-# other stage has one, checked at exactly the path its stage card gives.
+# 0 when every artifact the stage owns exists. 'ready' has none of its own; every
+# other stage's paths are those its stage card gives.
 function artifact_present() {
   local folder="$1"
   case "$2" in
-    story)  [ -e "$folder/user-story.md" ] && return 0 ;;
-    design) [ -e "$folder/design/design.md" ] && return 0 ;;
-    dev)    [ -e "$folder/dev-report.md" ] && return 0 ;;
+    story)  [ -e "$folder/user-story.md" ] ;;
+    design) [ -e "$folder/design/design.md" ] ;;
+    dev)    [ -e "$folder/dev-report.md" ] && [ -e "$folder/release-notes.md" ] ;;
+    *)      return 0 ;;
   esac
-  return 1
 }
 
 artifact_label() {
+  local folder="$1" missing=""
   case "$2" in
-    story)  printf 'user-story.md does not exist; produce it first' ;;
-    design) printf 'design/design.md does not exist; produce it first' ;;
-    dev)    printf 'dev-report.md does not exist; produce it first' ;;
+    story)  [ -e "$folder/user-story.md" ] || missing="user-story.md" ;;
+    design) [ -e "$folder/design/design.md" ] || missing="design/design.md" ;;
+    dev)
+      [ -e "$folder/dev-report.md" ] || missing="dev-report.md"
+      [ -e "$folder/release-notes.md" ] || missing="${missing:+$missing, }release-notes.md"
+      ;;
   esac
+  printf '%s does not exist; produce it first' "$missing"
 }
 
 # The container's branch, checked out at init so the work starts on it. A branch

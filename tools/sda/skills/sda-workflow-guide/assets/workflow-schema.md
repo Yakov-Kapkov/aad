@@ -34,6 +34,7 @@ and recorded in `branch`.
       flows/
         01-place-an-order.md
     dev-report.md
+    release-notes.md
     escalations/
       001. 2026-09-15_14-20-dev-to-design.md
 ```
@@ -72,12 +73,12 @@ and recorded in `branch`.
 ### `stage`
 - One of `story`, `design`, `dev`, `ready` — in that order.
 - `advance` moves exactly one stage forward, and only after the current stage's
-  artifact exists.
+  artifacts all exist.
 - `escalate` moves back one or more stages; `resolve` moves forward exactly one.
 - While any escalation is open, `advance` is refused.
 - `story` is the first stage by default — a container may start later (see
   `start`). `dev` is the single implementation stage: it is complete once
-  `dev-report.md` exists. `ready` is terminal.
+  `dev-report.md` and `release-notes.md` exist. `ready` is terminal.
 
 ### `start`
 - The stage the container was created at: `story` (default), `design`, or
@@ -118,9 +119,9 @@ and recorded in `branch`.
   deepest one is the only one `resolve` may close.
 
 ### Artifacts
-- `user-story.md` (story), `design/design.md` (design), and `dev-report.md` (dev) — one
-  artifact per stage: the first two at the container root, the design's inside its folder.
-  `ready` has no artifact of its own — it is terminal.
+- `user-story.md` (story), `design/design.md` (design), and `dev-report.md` + `release-notes.md`
+  (dev). `user-story.md` and the dev pair sit at the container root; the design's sits inside its
+  folder. `ready` has no artifact of its own — it is terminal.
 - `design/` is the design stage's folder: `design.md` is the entry and the only file the script
   checks; `components.md`, `contracts.md`, and `flows/` sit beside it and are absent when the
   design carries none. Like `assets/`, the script never reads them: they produce no `gap=` and
@@ -132,12 +133,11 @@ and recorded in `branch`.
   clarify the issue. Created with the container and left empty when nothing was attached.
   Every file is linked from `issue.md`. Not state and not a stage artifact — the script
   never reads it, it produces no `gap=`, and it never blocks `advance`.
-- Every stage from `start` onward produces its artifact; a stage can be passed
+- Every stage from `start` onward produces its artifacts; a stage can be passed
   over only by starting the container after it. A design pass with nothing to
   decide renews `design.md` with what was considered and why it stands.
 - An absent artifact for the current stage blocks `advance`, and `current`
   reports it as a `gap=` line.
-
 ### Escalation briefs
 - `escalations/` holds one brief per escalation, created with the container. The
   recorded `notes[].brief` path is the only link between the two.

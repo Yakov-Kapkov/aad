@@ -139,7 +139,7 @@ conform to — the change's scope, never the whole tree. No paths passed → rep
 ## Stage 0 — Discover subprojects
 
 Delegate to `sda-code-explore` to enumerate the repo's independent
-subprojects/slices (UI, backend, background worker, library, plugin, MCP
+subprojects (UI, backend, background worker, library, plugin, MCP
 server, etc.). For each subproject, capture its folder and whether it already
 has documentation.
 

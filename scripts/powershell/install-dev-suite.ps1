@@ -74,7 +74,7 @@ if ($Action -eq 'uninstall') {
 
     # Skills
     $SkillsDst = Join-Path $TargetBase 'skills'
-    foreach ($Skill in @('sda-setup', 'sda-workflow-guide', 'sda-spec-guide', 'cli-tool-scan', 'sda-tool-check', 'standards-compliance', 'software-design-best-practices', 'is-repo-ai-friendly', 'make-repo-ai-friendly', 'test-driven-design', 'design-partner', 'behavioural-tests')) {
+    foreach ($Skill in @('sda-setup', 'sda-workflow-guide', 'sda-spec-guide', 'sda-dev', 'sda-create-release-notes', 'cli-tool-scan', 'sda-tool-check', 'standards-compliance', 'software-design-best-practices', 'is-repo-ai-friendly', 'make-repo-ai-friendly', 'test-driven-design', 'design-partner', 'behavioural-tests', 'development-workflow')) {
         $Dir = Join-Path $SkillsDst $Skill
         if (Test-Path $Dir) { Remove-Item $Dir -Recurse -Force; Write-Host "  Removed skills\$Skill\" }
     }
@@ -113,6 +113,14 @@ Write-Host "`n== Installing sda-workflow-guide skill ==" -ForegroundColor Yellow
 # ── sda-spec-guide skill ────────────────────────────────────────────────────
 Write-Host "`n== Installing sda-spec-guide skill ==" -ForegroundColor Yellow
 & (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'sda-spec-guide' -SourcePath 'tools\sda\skills\sda-spec-guide'
+
+# ── sda-dev skill ───────────────────────────────────────────────────────────
+Write-Host "`n== Installing sda-dev skill ==" -ForegroundColor Yellow
+& (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'sda-dev' -SourcePath 'tools\sda\skills\sda-dev'
+
+# ── sda-create-release-notes skill ──────────────────────────────────────────
+Write-Host "`n== Installing sda-create-release-notes skill ==" -ForegroundColor Yellow
+& (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'sda-create-release-notes' -SourcePath 'tools\sda\skills\sda-create-release-notes'
 
 # ── cli-tool-scan skill ─────────────────────────────────────────────────────
 Write-Host "`n== Installing cli-tool-scan skill ==" -ForegroundColor Yellow
@@ -177,5 +185,9 @@ Write-Host "`n== Installing design-partner skill ==" -ForegroundColor Yellow
 # ── behavioural-tests skill ────────────────────────────────────────────────
 Write-Host "`n== Installing behavioural-tests skill ==" -ForegroundColor Yellow
 & (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'behavioural-tests'
+
+# ── development-workflow skill ──────────────────────────────────────────────
+Write-Host "`n== Installing development-workflow skill ==" -ForegroundColor Yellow
+& (Join-Path $PSScriptRoot 'install-skill.ps1') -TargetBase $TargetBase -Name 'development-workflow'
 
 Write-Host ''
