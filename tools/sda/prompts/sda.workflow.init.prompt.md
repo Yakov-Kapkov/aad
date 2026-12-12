@@ -1,6 +1,4 @@
 ---
-description: Create one workflow container on its own branch for a requirement via switching to sda-workflow agent
-agent: sda-workflow
+description: Create one workflow container on its own branch for a requirement
 ---
-
-Create one workflow container for the requirement I describe.
+Use `sda-workflow-guide` skill to create one workflow container for the requirement I describe.

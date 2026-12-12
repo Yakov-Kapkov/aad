@@ -1,6 +1,5 @@
 ---
-description: Report where the workflow containers sit and the next action via switching to sda-workflow agent
-agent: sda-workflow
+description: Report where the workflow containers sit and the next action
 ---
 
-Report the workflow state.
+Use `sda-workflow-guide` skill to report the workflow state.

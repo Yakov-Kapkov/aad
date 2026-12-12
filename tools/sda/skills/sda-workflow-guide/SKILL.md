@@ -1,6 +1,6 @@
 ---
 name: sda-workflow-guide
-description: "Workflow layer for SDA — the fixed container paths, the workflow CLI, the stage gate, finish/escalate/resolve, and the orchestrator's container housekeeping. Use when: a stage agent (sda-ba, sda-design, or any implementation agent) runs a workflow session, sda-workflow is orchestrating a container, or a request names a workflow container. Otherwise never load it."
+description: "SDA software development workflow guide — workflow housekeeping and maintenance. Use when: a caller wants to init a new workflow, a stage agent (sda-ba, sda-design, or any implementation agent) runs a workflow session, an orchestrator prompt manages a container, or a request names a workflow container. Otherwise never load it."
 ---
 
 # Workflow layer
@@ -8,17 +8,21 @@ description: "Workflow layer for SDA — the fixed container paths, the workflow
 A workflow is a numbered container (`.sda/workflows/<NNN>. <slug>/`) holding one issue's
 artifacts plus script-written state (`workflow.json`), created on its own branch
 (`<type>/<slug>`). This skill is the whole workflow layer — the CLI, the layout, the gate, and
-the steps of each role. Your role's specifics live in its card:
+the steps of each role. Your role's specifics live in its card.
 
-| Role | Agent | Card |
+## Picking the card
+
+The card follows the session's job, never a name in the request. Read your card first — it
+names your role, your artifacts, your input, who you escalate to, and when you may `advance`.
+
+| The session is asked to | Card | Typical agent |
 |---|---|---|
-| orchestrator | `sda-workflow` | [`assets/orchestrator.md`](assets/orchestrator.md) |
-| `story` stage | `sda-ba` | [`assets/stage-story.md`](assets/stage-story.md) |
-| `design` stage | `sda-design` | [`assets/stage-design.md`](assets/stage-design.md) |
-| `dev` stage | any implementation agent (plain mode), via `sda-dev` | [`assets/stage-dev.md`](assets/stage-dev.md) |
+| create/init, report, move, escalate or commit a container | [orchestrator](assets/orchestrator.md) | any |
+| produce the story artifact | [`story` stage](assets/stage-story.md) | `sda-ba` |
+| produce the design artifact | [`design` stage](assets/stage-design.md) | `sda-design` |
+| implement the design and write the dev artifacts | [`dev` stage](assets/stage-dev.md) | any implementation agent, via `sda-dev` |
 
-Read your card first. It names your role, your artifacts, your input, who you escalate to, and
-when you may `advance`.
+A job matching no row → ask which, then load that card.
 
 ## Paths — fixed
 
@@ -63,7 +67,7 @@ never read the script's source — this table is the full interface. On `error=.
 | `list` | `{workflow} list` | `{workflow} list` | one line per container; marks the deepest open escalation |
 | `current` | `{workflow} current -slug <folder>` | `{workflow} current --slug <folder>` | `stage=`, `branch=`, any `gap=<stage>`, open escalation (`owner`, `reason`, `brief`) |
 | `read` | `{workflow} read -slug <folder> [-field <id\|slug\|created\|stage\|start\|branch\|notes>]` | `{workflow} read --slug <folder> [--field <id\|slug\|created\|stage\|start\|branch\|notes>]` | one state field, or the whole state |
-| `init` | `{workflow} init -slug <slug> [-branch-type <feature\|fix\|chore\|refactor\|docs\|test>] [-at <story\|design\|dev>]` | `{workflow} init --slug <slug> [--branch-type <feature\|fix\|chore\|refactor\|docs\|test>] [--at <story\|design\|dev>]` | creates the container, its `escalations/` folder, its branch (`<type>/<slug>`, checked out), and `workflow.json`, starting at the given stage (default `story`) |
+| `init` | `{workflow} init -slug <slug> [-branchtype <feature\|fix\|chore\|refactor\|docs\|test>] [-at <story\|design\|dev>]` | `{workflow} init --slug <slug> [--branch-type <feature\|fix\|chore\|refactor\|docs\|test>] [--at <story\|design\|dev>]` | creates the container, its `escalations/` folder, its branch (`<type>/<slug>`, checked out), and `workflow.json`, starting at the given stage (default `story`) |
 | `advance` | `{workflow} advance -slug <folder>` | `{workflow} advance --slug <folder>` | forward exactly one stage |
 | `escalate` | `{workflow} escalate -slug <folder> [-to <stage>] -reason <text> -brief <path>` | `{workflow} escalate --slug <folder> [--to <stage>] --reason <text> --brief <path>` | back one or more stages |
 | `resolve` | `{workflow} resolve -slug <folder> -id <E#> -report <text>` | `{workflow} resolve --slug <folder> --id <E#> --report <text>` | close the open escalation, forward one |
@@ -72,9 +76,9 @@ Every mutation prints `ok: … -> '<stage>'`; every failure prints `error=<X can
 because Z>`. On `error=`, print it verbatim and stop. Never retry a rejected transition with
 different arguments unless the user asks.
 
-## Stage steps
+## Session steps
 
-The three sections below are stage roles' steps. The orchestrator's own steps are in its card.
+Shared by every stage session; the orchestrator's own steps are in its card.
 
 ## Finish — advance
 

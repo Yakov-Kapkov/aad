@@ -114,9 +114,10 @@ linked from `issue.md`. Every stage starts from it, so the work is never re-stat
 `/sda.workflow.design.issue` (`sda-design`), or `/sda.workflow.dev.issue` (plain mode — no agent set).
 
 Create one with `/sda.workflow.init`, then start the owning agent on it in its own session. The
-`sda-workflow` agent is the orchestrator surface: it reports where a container sits, names the next
-action and its owning agent, and runs `init`, a user-requested `escalate`, `advance`, and a user-requested
-`commit` — delegating the commit to `commit` with links to the workflow's artifacts as the recorded intention, which it reads to ground the message.
+`sda-workflow-guide` skill's orchestrator card is the orchestrator surface — the session that follows
+it reports where a container sits, names the next action and its owning agent, and runs `init`, a
+user-requested `escalate`, `advance`, and a user-requested `commit` — delegating the commit to `commit`
+with links to the workflow's artifacts as the recorded intention, which it reads to ground the message.
 After `init` it opens one nested session per stage of the container, so every stage of a workflow
 is grouped under the orchestrator's session; the agent cannot be chosen by the session call, so each
 one names the agent to select and the entry prompt to paste.
@@ -137,7 +138,7 @@ container paths, the stage gate, the finish/escalate/resolve steps, one card per
 and one stage card per stage naming its artifact, input, and escalation targets), plus the state-script
 twins and both workflow schemas — so the producers' own files
 carry none of that, just a dispatch line and the escalation-evidence rule. Nothing about the workflow
-layer is a `project-config.json` key. The `sda-workflow` orchestrator owns `init`, and may raise a user-requested
+layer is a `project-config.json` key. The orchestrator card owns `init`, and may raise a user-requested
 escalation from any stage with an upstream. `sda-design` works a workflow container only;
 `sda-ba` may also run ad hoc for requirements-only sessions; implementation agents may also
 handle ad-hoc requests.
@@ -262,7 +263,6 @@ finds — it reports, and leaves routing to you.
 | `sda-design` | System architecture + feature design — components, contracts, diagrams, the design folder (entry, components, contracts, flows), convention + ADR docs | Claude Sonnet 5 | read, search, agent, execute |
 | `sda-qa-task` | Authors the black-box acceptance spec (`qa-task.md`) for existing behaviour | Claude Sonnet 5 | read, search, execute, agent |
 | `sda-qa` | Runtime acceptance QA — starts the app, drives a real browser/CLI through the functional requirements, writes `qa-report.md` (read-only on source) | Claude Sonnet 5 | read, edit, search, execute, browser |
-| `sda-workflow` | Workflow orchestrator surface — reports where a container sits, names the single next action and its owner, owns `init` (plus the container's branch, `issue.md`, `assets/`, and the per-stage nested sessions), a user-requested escalation, `advance` on request, and a user-requested commit (delegated to `commit` with links to the workflow's artifacts), and delegates the escalation brief to sda-scribe. Follows the `sda-workflow-guide` skill's orchestrator card; never triggers a producer, never resolves an escalation | Claude Sonnet 5 | all (none declared) |
 
 ### Support agents (delegated, or invoked directly)
 
@@ -406,7 +406,6 @@ Specify versioned model names — the installer writes the value verbatim, resol
 
 | Agent | Role | Shipped model |
 |---|---|---|
-| `sda-workflow` | Workflow orchestrator: container position, next action, `init` (writes `issue.md`, `assets/`, and the per-stage nested sessions) / `escalate` / `commit` (`advance` on request) | `Claude Sonnet 5` |
 | `sda-ba` | Authors requirements documentation and User Stories | `Claude Sonnet 5` |
 | `sda-design` | System + feature design; owns the doc tree and readmes | `Claude Sonnet 5` |
 | `sda-qa-task` | Authors the black-box QA acceptance spec | `Claude Sonnet 5` |

@@ -1,5 +1,5 @@
 ---
-description: Handle the current escalation in the workflow session. This prompt is used to handle escalations in the workflow session.
+description: Handle the current escalation in the workflow session
 ---
 
-Please handle the current escalation.
+Please handle the current escalation(use `sda-workflow-guide` skill).

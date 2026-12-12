@@ -164,7 +164,7 @@ You format `design/design.md` per `design-record-schema.md`.
 ### Mode 8 — Escalation brief (workflow evidence)
 
 Written when a blocked stage raises an escalation (callers: `sda-design`,
-the dev stage's implementation agent, and the `sda-workflow` orchestrator). The brief is the
+the dev stage's implementation agent, and the workflow orchestrator session). The brief is the
 escalation's evidence and the raise is refused without it, so it is written
 **before** the escalation is recorded. You receive:
 1. **Workflow folder** — the workflow container the escalation belongs to. The

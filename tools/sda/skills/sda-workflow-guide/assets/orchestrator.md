@@ -37,11 +37,12 @@ nothing here watches a container.
    refactoring, restructuring, an internal change with nothing a user can observe — starts at
    `design` (a decision record is needed) or `dev` (straight to implementation). Never assume
    it. Every stage before the start is skipped and produces no artifact.
-4. Run `init` with `at` = the start stage and `branch-type` = the inferred type.
+4. Run `init` with `at` = the start stage and `branchtype` (PowerShell) / `branch-type`
+   (Bash) = the inferred type.
    - A taken or malformed slug, or an unknown branch type, returns `error=` → relay it, then
      ask; a different slug is a new decision, not a retry.
    - No git repository returns `error=` → relay it, then ask whether to create the container
-     without a branch; that run omits `branch-type`, and `issue.md` omits the branch line.
+     without a branch; that run omits the branch type, and `issue.md` omits the branch line.
 5. Save each asset the user volunteered under `<wf>/assets/` — see [Assets](#assets).
 6. Once `init` returns `ok:`, write `<wf>/issue.md` — see [Entry artifact](#entry-artifact).
 7. Create the stage sessions — see [Stage sessions](#stage-sessions).
@@ -50,9 +51,9 @@ nothing here watches a container.
 
 ### Entry artifact
 
-`issue.md` outlines the issue — what needs doing, in the user's words — and maps the
-container's artifacts and its branch. Written once at `init`; every stage owner is handed it
-as its starting point, so nobody re-states the work per stage.
+`issue.md` records the issue — every point the user made about it, rephrased for clarity as
+needed — and maps the container's artifacts and its branch. Written once at `init`; every stage
+owner is handed it as its starting point, so nobody re-states the work per stage.
 
 Example:
 
@@ -67,7 +68,8 @@ Example:
 
 ## Issue
 
-Migrate store feature from legacy code
+- Migrate store feature from legacy code
+- Keep the existing purchase flow unchanged
 
 ## Assets
 
@@ -79,16 +81,17 @@ Migrate store feature from legacy code
   issue, and — only when assets were saved — the `## Assets` section.
 - **The branch line is `init`'s output, not a decision** — `<type>/<slug>` exactly as the `ok:`
   line names it; a container created without one gets no branch line.
-- **An issue outline, not a requirements spec.** One or a few sentences naming what must
-  change and the span it covers — the user's framing, not an acceptance target.
+- **Every point the user makes survives — rephrased, never dropped.** Not verbatim: rewrite
+  for grammar and concision, keep the meaning intact. Several issues → one numbered item each,
+  in the user's order. Each item keeps what the user said: what is wrong and/or what should happen instead and/or the evidence they gave. Still not a requirements spec — no acceptance criteria, no approach.
 - **No design or implementation detail** — not the approach, the components, the files, or the
-  tests. Extra material the user volunteers goes into `assets/` as a link, never into the
-  outline.
+  tests. Extra material the user volunteers beyond the issue's own evidence goes into
+  `assets/` as a link, never into the issue text.
 - **Paths are repo-root-relative, and real** — never leave a placeholder. List every one of
   them whether or not the artifact exists, and whether or not its stage is skipped. Asset links
   point at the saved file, never the source.
 - **Annotate nothing about stage state** — `current` is the only truth about stages.
-- **Elicit, never invent** — too sparse to outline → ask; never guess or embellish.
+- **Elicit, never invent** — too sparse to state → ask; never guess or embellish.
 - **Not state:** the script never creates, reads, or checks it. It is never a `gap=` and
   never blocks `advance`.
 - **A failed write is non-blocking:** retry, max 3; then report that the container exists

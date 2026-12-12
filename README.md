@@ -56,7 +56,7 @@ Multi-agent tool suites.
 
 | Tool | Description |
 |---|---|
-| [`sda`](tools/sda/README.md) | Software Development Assistant — coordinated agents and skills for specification-driven development (story → design → dev → ready, with optional ad-hoc requirements and QA). Planning artifacts live in numbered workflow containers (`.sda/workflows/<NNN>. <slug>/`), each created on its own branch, whose stage is held by a state script and run by the `sda-workflow` orchestrator |
+| [`sda`](tools/sda/README.md) | Software Development Assistant — coordinated agents and skills for specification-driven development (story → design → dev → ready, with optional ad-hoc requirements and QA). Planning artifacts live in numbered workflow containers (`.sda/workflows/<NNN>. <slug>/`), each created on its own branch, whose stage is held by a state script and run by the orchestrator card of the `sda-workflow-guide` skill |
 
 ---
 
